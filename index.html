@@ -119,35 +119,62 @@
       </div>
     </aside>
 
-    <!-- Settings popover -->
-    <div class="popover hidden" id="settingsPopover">
-      <div class="popover-title">Display</div>
-      <label class="switch"><input type="checkbox" id="optOrbits" checked><span>Orbit paths</span></label>
-      <label class="switch"><input type="checkbox" id="optLabels" checked><span>Labels</span></label>
-      <label class="switch"><input type="checkbox" id="optMoons" checked><span>Moons</span></label>
-      <label class="switch"><input type="checkbox" id="optBelts" checked><span>Kuiper belt (procedural)</span></label>
-      <label class="switch"><input type="checkbox" id="optMainBelt" checked><span>Main-belt asteroids (JPL)</span></label>
-      <label class="switch"><input type="checkbox" id="optNeo" checked><span>Near-Earth asteroids</span></label>
-      <label class="switch"><input type="checkbox" id="optTrojans" checked><span>Jupiter Trojans</span></label>
-      <label class="switch"><input type="checkbox" id="optTno" checked><span>Trans-Neptunian objects</span></label>
-      <label class="switch"><input type="checkbox" id="optComets" checked><span>Comets</span></label>
-      <label class="switch"><input type="checkbox" id="optOort" checked><span>Oort cloud</span></label>
-      <label class="switch"><input type="checkbox" id="optStars" checked><span>Background stars</span></label>
-      <label class="switch"><input type="checkbox" id="optNgc" checked><span>NGC deep-sky layer</span></label>
-      <label class="switch"><input type="checkbox" id="optGalaxies" checked><span>Galaxies (HyperLEDA)</span></label>
-      <label class="switch"><input type="checkbox" id="optSatellites"><span>Satellites (Celestrak)</span></label>
-      <label class="switch"><input type="checkbox" id="optConstellations" checked><span>Constellation names</span></label>
-      <label class="switch"><input type="checkbox" id="optDeepFields" checked><span>Telescope views (with telescopes)</span></label>
-      <label class="switch"><input type="checkbox" id="optMilkyWay" checked><span>Milky Way glow</span></label>
-      <label class="switch"><input type="checkbox" id="optProbes" checked><span>Spacecraft</span></label>
-      <label class="switch"><input type="checkbox" id="optSurfaces"><span>Realistic surfaces — maps, cloud bands, ring shadows</span></label>
-      <label class="switch"><input type="checkbox" id="optFreeRotate"><span>Free rotation — turn in any direction, over the poles</span></label>
-      <label class="switch"><input type="checkbox" id="optRealSize"><span>Genuine sizes only (no marker dots for distant bodies)</span></label>
-      <div class="seg-row"><span>Structures</span><div class="seg" id="segStructures"><button data-v="shells">Shells</button><button data-v="outlines">Outlines</button><button data-v="off">Off</button></div></div>
-      <div class="popover-title" style="margin-top:10px">More objects</div>
-      <label class="switch"><input type="checkbox" id="optAllStars"><span id="lblAllStars">Deep star field</span></label>
-      <label class="switch"><input type="checkbox" id="optAllGalaxies"><span id="lblAllGalaxies">All galaxies</span></label>
-      <label class="switch"><input type="checkbox" id="optAllSmall"><span id="lblAllSmall">All asteroids &amp; comets</span></label>
+    <!-- Settings popover: presets on top, then the switches in groups. Choices are kept in the browser (app.js, optsSave) -->
+    <div class="popover settings hidden" id="settingsPopover">
+      <div class="set-top">
+        <div class="popover-title" id="setShow">Show</div>
+        <div class="seg preset-seg" id="segPreset" role="group" aria-labelledby="setShow">
+          <button data-p="simple">Simple</button><button data-p="standard">Standard</button><button data-p="everything">Everything</button>
+        </div>
+        <p class="preset-note" id="presetNote"></p>
+      </div>
+      <div class="set-cols">
+        <div class="set-col">
+          <div class="set-group" role="group" aria-labelledby="setSolar">
+            <div class="popover-title" id="setSolar">Solar System</div>
+            <label class="switch"><input type="checkbox" id="optOrbits" checked><span>Orbit paths</span></label>
+            <label class="switch"><input type="checkbox" id="optMoons" checked><span>Moons</span></label>
+            <label class="switch"><input type="checkbox" id="optProbes" checked><span>Spacecraft</span></label>
+            <label class="switch"><input type="checkbox" id="optSatellites"><span>Satellites<small>near Earth, while Earth or a satellite is selected</small></span></label>
+            <label class="switch"><input type="checkbox" id="optBelts" checked><span>Kuiper belt</span></label>
+            <label class="switch"><input type="checkbox" id="optOort" checked><span>Oort cloud</span></label>
+            <label class="switch"><input type="checkbox" id="optSurfaces"><span>Realistic surfaces<small>maps, cloud bands, ring shadows</small></span></label>
+          </div>
+          <div class="set-group" role="group" aria-labelledby="setSmall">
+            <div class="popover-title" id="setSmall">Asteroids and comets</div>
+            <label class="switch"><input type="checkbox" id="optMainBelt" checked><span>Main-belt asteroids</span></label>
+            <label class="switch"><input type="checkbox" id="optNeo" checked><span>Near-Earth asteroids</span></label>
+            <label class="switch"><input type="checkbox" id="optTrojans" checked><span>Jupiter Trojans</span></label>
+            <label class="switch"><input type="checkbox" id="optTno" checked><span>Trans-Neptunian objects</span></label>
+            <label class="switch"><input type="checkbox" id="optComets" checked><span>Comets</span></label>
+            <label class="switch sub"><input type="checkbox" id="optAllSmall"><span id="lblAllSmall">All asteroids and comets</span></label>
+          </div>
+        </div>
+        <div class="set-col">
+          <div class="set-group" role="group" aria-labelledby="setDeep">
+            <div class="popover-title" id="setDeep">Stars and deep sky</div>
+            <label class="switch"><input type="checkbox" id="optStars" checked><span>Background stars</span></label>
+            <label class="switch sub"><input type="checkbox" id="optAllStars"><span id="lblAllStars">All stars</span></label>
+            <label class="switch"><input type="checkbox" id="optMilkyWay" checked><span>Milky Way</span></label>
+            <label class="switch"><input type="checkbox" id="optNgc" checked><span>NGC nebulae and clusters</span></label>
+            <label class="switch"><input type="checkbox" id="optGalaxies" checked><span>Survey galaxies</span></label>
+            <label class="switch sub"><input type="checkbox" id="optAllGalaxies"><span id="lblAllGalaxies">All galaxies</span></label>
+            <div class="seg-row"><span title="The Local Group, the superclusters and the observable universe">Structures</span><div class="seg" id="segStructures"><button data-v="shells">Shells</button><button data-v="outlines">Outlines</button><button data-v="off">Off</button></div></div>
+          </div>
+          <div class="set-group" role="group" aria-labelledby="setMarks">
+            <div class="popover-title" id="setMarks">Labels and markers</div>
+            <label class="switch"><input type="checkbox" id="optLabels" checked><span>Object labels</span></label>
+            <label class="switch"><input type="checkbox" id="optConstellations" checked><span>Constellation names</span></label>
+            <label class="switch"><input type="checkbox" id="optDeepFields" checked><span>Telescope views<small>shown while a telescope is selected</small></span></label>
+            <label class="switch"><input type="checkbox" id="optRealSize"><span>Genuine sizes only<small>no marker dots for distant bodies</small></span></label>
+          </div>
+          <div class="set-group" role="group" aria-labelledby="setCam">
+            <div class="popover-title" id="setCam">Camera</div>
+            <label class="switch"><input type="checkbox" id="optFreeRotate"><span>Free rotation<small>turn in any direction, over the poles</small></span></label>
+          </div>
+        </div>
+      </div>
+      <p class="set-foot hidden" id="setFoot"></p>
     </div>
 
     <!-- On this day popover -->
@@ -356,6 +383,7 @@
 <script src="catalog-sbdb.js"></script>
 <script src="catalog-gal.js"></script>
 <script src="catalog-sat.js"></script>
+<script src="catalog-names.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
