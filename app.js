@@ -205,6 +205,11 @@ PROBES.forEach(function (p) {
       o.launchJd = jdFromDate(new Date(p.launch + 'T00:00:00Z'));
       o.arriveJd = jdFromDate(new Date(p.arrive + 'T00:00:00Z'));
     }
+    if (p.retire) {                                  /* moved off L2 into its own orbit round the Sun (Gaia, 2025) */
+      o.retireJd = jdFromDate(new Date(p.retire + 'T00:00:00Z'));
+      o.retireOrbits = p.retireOrbits.map(function (s) { return { jd: jdFromDate(new Date(s.from + 'T00:00:00Z')), el: s.el }; });
+      o.retireBlend = p.retireBlendDays || 90;
+    }
   }
   addObject(o);
 });
@@ -246,7 +251,7 @@ if (typeof REMNANTS !== 'undefined') REMNANTS.forEach(function (r) {
        5.906 km across per solar mass — a few dozen km, not millions like Sgr A* */
     const horizonKm = 5.906 * r.mass;
     const o = addObject({
-      id: r.id, name: r.name, type: 'Stellar-mass black hole', kind: 'blackhole',
+      id: r.id, name: r.name, type: r.dormant ? 'Dormant stellar-mass black hole' : 'Stellar-mass black hole', kind: 'blackhole',
       category: 'blackholes', color: r.color, radiusAU: (horizonKm / 2) / AU_KM,
       fixed: v, data: r, prio: 66, minPx: 2
     });
@@ -377,15 +382,18 @@ if (typeof EXOPLANETS !== 'undefined') EXOPLANETS.forEach(function (e) {
   const o = addObject({
     id: e.id, name: e.name, type: 'Exoplanet · ' + host.name, kind: 'exoplanet',
     category: 'exoplanets', color: e.color, color2: e.color,
-    radiusAU: (e.rE * 6371) / AU_KM,
+    radiusAU: ((e.rE || 11.2) * 6371) / AU_KM,                 /* no measured radius: drawn the size of Jupiter */
     parent: e.host, lightId: e.host, aAU: e.a, periodDays: e.period,
     ou: u, ov: v, data: e, prio: 62, minPx: 2.0
   });
+  if (!e.rE) o.sizeUnknown = 'No radius has been measured for ' + e.name + ', so its size is not known.';
+  else if (e.sizeNote) o.sizeApprox = e.sizeNote;            /* a radius from models, not measured directly */
+  if (e.stats && e.stats['Distance'] != null) o.ownDist = true;   /* its own labelled distance (Gaia-14 b): shown once, as for stars */
   e.stats = Object.assign({
     'Host star': host.name,
     'Distance': fmtLy(host.data.d),
     'Orbit radius': e.a < 0.1 ? (e.a).toFixed(4) + ' AU' : (e.a).toFixed(3) + ' AU',
-    'Radius': e.rE.toFixed(2) + ' × Earth'
+    'Radius': e.rE ? e.rE.toFixed(2) + ' × Earth' : 'Not measured'
   }, e.stats || {});
 });
 
@@ -1209,6 +1217,7 @@ function bulkSbdbObject(k) {
     el: { a: aAU, e: e, i: iDeg, L: L0, w: varpi, O: omDeg, aD: 0, eD: 0, iD: 0, LD: nDeg * 36525, wD: 0, OD: 0 },
     pole: { x: 0, y: 0, z: 1 }, prio: 58, minPx: 1.8,
     data: {
+      aliases: S.keys[k] ? [S.keys[k]] : [], aka: S.alias[k] || [],
       desc: famous || ('From the JPL Small-Body Database. ' + cls.label + (measured ? '' : noSize ? (isComet ? '; the JPL database gives no size for its nucleus' : '; the JPL database gives no size for it') : '; size estimated from brightness') + '.'),
       stats: {
         'Class': cls.label,
@@ -1324,13 +1333,13 @@ function drawBulkGalaxies() {
 function bulkGalObject(i) {
   const id = 'gal' + i;
   if (byId[id]) return byId[id];
-  const G = bulkGal, gt = galType(G.t[i]);
+  const G = bulkGal, L = galLabel(i), gt = L.gt;
   const ly = G.dist[i] / LY_AU, name = G.names[i];
   const o = addObject({
-    id: id, name: name, type: gt[0], kind: 'deepsky', sub: gt[2], category: 'galaxies',
+    id: id, name: L.name, type: L.type, kind: 'deepsky', sub: gt[2], category: 'galaxies',
     color: gt[1], color2: gt[1], radiusAU: G.r[i],
     fixed: { x: G.x[i], y: G.y[i], z: G.z[i] }, prio: 40, minPx: 2.0,
-    data: { d: ly, tilt: G.pa[i] / 255 * Math.PI, flat: Math.max(0.15, G.ar[i] / 255),
+    data: { aliases: [name], aka: G.alias[i] || [], d: ly, tilt: G.pa[i] / 255 * Math.PI, flat: Math.max(0.15, G.ar[i] / 255),
             desc: 'From the HyperLEDA extragalactic database. ' + gt[0] + (ly > 1e6 ? ', about ' + (ly / 1e6).toFixed(1) + ' million light years away.' : '.'),
             stats: { 'Type': gt[0], 'Distance': fmtLy(ly), 'Diameter': fmtLy(G.r[i] * 2 / LY_AU),
                      'Magnitude (B)': (G.mag[i] * 0.01).toFixed(1), 'Catalogue': name.indexOf('PGC') === 0 ? name : 'PGC via HyperLEDA' } }
@@ -1364,6 +1373,111 @@ if (typeof SAT_BIN !== 'undefined') {
               names: SAT_NAMES.split('|'), epoch: SAT_EPOCH, lastJd: -1 };
   bulkSat.lname = bulkSat.names.map(function (v) { return v.toLowerCase(); });
 }
+
+/* ---- Names (catalog-names.js) ----
+   The catalogues above know most things only by a number. catalog-names.js adds the names people actually use: a title,
+   shown in place of the number, and other names that can be searched. This block attaches them to the catalogue rows;
+   the hand-built objects get theirs further down, once they all exist. */
+function foldName(s) {            /* case, accents, curly quotes and long dashes never matter */
+  return String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[\u2018\u2019\u02bb\u02bc\ua78c`\u00b4]/g, "'")
+    .replace(/[\u2010-\u2015\u2212]/g, '-').replace(/\u00a0/g, ' ').replace(/\u00e6/g, 'ae');
+}
+function foldKey(s) { return foldName(s).replace(/^the /, ''); }          /* a stored name, for comparing: "The Eyes" answers to "eyes" */
+function tightName(l) {           /* nor do spaces, hyphens, or the padding in NGC0281 and ESO 356-004 (takes folded text). A hyphen between two
+                                     digits is kept: it separates numbers, so "M 3-1" is not M31 */
+  return l.replace(/^(eso\s*\d+-\s*)0+(?=\d)/, '$1').replace(/(\d)\s*-\s*(?=\d)/g, '$1\u0001').replace(/[\s\-_'.,()\/]+/g, '')
+    .replace(/\u0001/g, '-').replace(/^(ngc|ic)0+(?=\d)/, '$1');
+}
+function dsoPretty(n) {           /* NGC0281 -> NGC 281, 'M 2- 9' -> 'M 2-9' */
+  const m = /^(NGC|IC)0*(\d+)(.*)$/.exec(n);
+  return m ? m[1] + ' ' + m[2] + m[3] : n.replace(/\s+/g, ' ').replace(/- /g, '-');
+}
+function nbsp(s) { return s.replace(/ (?=[\d&])/g, '\u00a0'); }       /* 'NGC 281' stays on one line */
+/* 'Title|other name|other name'; a leading ! drops the label the catalogue came with */
+function splitNames(x) { const drop = x.charAt(0) === '!', p = (drop ? x.slice(1) : x).split('|'); return { drop: drop, title: p[0], also: p.slice(1).filter(Boolean) }; }
+const NAMES_OWN = (typeof NAMES_SAME !== 'undefined') ? NAMES_SAME : {};      /* catalogue rows that are a hand-built object, or ('-') a second row for the same thing */
+['dso', 'gal', 'star', 'exo'].forEach(function (k) { if (!NAMES_OWN[k]) NAMES_OWN[k] = {}; });
+
+if (bulkDso) {
+  const D = bulkDso, T = (typeof NAMES_DSO !== 'undefined') ? NAMES_DSO : {};
+  D.pretty = D.names.map(dsoPretty);
+  D.title = new Array(D.n); D.alias = new Array(D.n); D.owner = new Array(D.n);
+  for (let i = 0; i < D.n; i++) {
+    let title = D.common[i], al = [];
+    if (/^PN G/.test(title)) { al.push(title); title = ''; }                 /* a coordinate designation is a number, not a name */
+    else if (title && /^SNR G/.test(D.names[i])) {                           /* Green's list of other names; brackets mean "associated with" */
+      const bracket = /^\(.*\)$/.test(title), parts = title.replace(/^\(|\)$/g, '').split(/,\s*/);
+      title = bracket ? '' : parts[0]; al = bracket ? parts : parts.slice(1);
+    }
+    const x = T[D.names[i]];
+    if (x != null) {
+      const s = splitNames(x);
+      if (s.drop) { title = ''; al = al.filter(function (a) { return /^PN G/.test(a); }); }
+      if (s.title) { if (title && title !== s.title) al.unshift(title); title = s.title; }
+      s.also.forEach(function (a) { if (a !== title && al.indexOf(a) < 0) al.push(a); });
+    }
+    D.title[i] = title; D.alias[i] = al.length ? al : null;
+    D.owner[i] = NAMES_OWN.dso[D.names[i]] || null;
+  }
+}
+if (bulkGal) {
+  const G = bulkGal, T = (typeof NAMES_GAL !== 'undefined') ? NAMES_GAL : {};
+  G.title = {}; G.alias = {}; G.owner = {};
+  for (let i = 0; i < G.n; i++) {
+    const x = T[G.names[i]], own = NAMES_OWN.gal[G.names[i]];
+    if (x != null) { const s = splitNames(x); if (s.title) G.title[i] = s.title; if (s.also.length) G.alias[i] = s.also; }
+    if (own) G.owner[i] = own;
+  }
+}
+/* a named star's other names; a new title means the IAU has renamed it, and the old label stays searchable */
+function starAlso(e) {
+  const x = (typeof NAMES_STAR_ALSO !== 'undefined') ? NAMES_STAR_ALSO[e[1]] : null;
+  if (x == null) return e;
+  const s = splitNames(x);
+  if (s.title) { e[4] = [e[1]]; e[1] = s.title; }
+  e[4] = (e[4] || []).concat(s.also);
+  return e;
+}
+if (bulkStars) {
+  if (typeof NAMES_STARS !== 'undefined') NAMES_STARS.forEach(function (e) { if (e[0] < bulkStars.n && !bulkStars.named[e[0]]) bulkStars.named[e[0]] = e.slice(0, 4); });
+  for (const k in bulkStars.named) starAlso(bulkStars.named[k]);
+}
+if (bulkExo) {
+  const E = bulkExo, T = (typeof NAMES_EXO !== 'undefined') ? NAMES_EXO : {}, H = (typeof NAMES_EXO_HOST !== 'undefined') ? NAMES_EXO_HOST : {};
+  E.iau = {}; E.hostIau = {}; E.owner = {};
+  for (let i = 0; i < E.n; i++) { if (T[E.names[i]]) E.iau[i] = T[E.names[i]]; if (H[E.hosts[i]]) E.hostIau[i] = H[E.hosts[i]]; if (NAMES_OWN.exo[E.names[i]]) E.owner[i] = NAMES_OWN.exo[E.names[i]]; }
+}
+if (bulkSat) {
+  bulkSat.alias = {};
+  const R = (typeof NAMES_SAT !== 'undefined') ? NAMES_SAT : [];
+  for (let k = 0; k < bulkSat.n && R.length; k++) for (let r = 0; r < R.length; r++)
+    if (bulkSat.names[k].indexOf(R[r][0]) === 0) bulkSat.alias[k] = (bulkSat.alias[k] || []).concat(R[r][1].split('|'));
+}
+if (bulkSbdb) {
+  bulkSbdb.alias = {};
+  const T = (typeof NAMES_SB !== 'undefined') ? NAMES_SB : {};
+  for (let k = 0; k < bulkSbdb.n; k++) { const x = T[bulkSbdb.names[k]]; if (x) bulkSbdb.alias[k] = x.split('|'); }
+}
+/* what a catalogue row is called and what is written beside it */
+const DSO_TYPE = { G: 'Galaxy', GPair: 'Galaxy pair', GTrpl: 'Galaxy triplet', GGroup: 'Galaxy group',
+                   PN: 'Planetary nebula', OCl: 'Open cluster', GCl: 'Globular cluster',
+                   'Cl+N': 'Cluster with nebulosity', HII: 'H II region', Neb: 'Nebula',
+                   RfN: 'Reflection nebula', SNR: 'Supernova remnant', EmN: 'Emission nebula',
+                   DrkN: 'Dark nebula', '*Ass': 'Stellar association' };
+function caldwellOf(al) { for (let k = 0; al && k < al.length; k++) if (/^Caldwell \d+$/.test(al[k])) return ' · ' + nbsp(al[k]); return ''; }
+function packNames(list) {        /* folded for search; ~ marks a group or a part, which ranks behind a real name */
+  return list.map(function (a) { const weak = a.charAt(0) === '~', text = weak ? a.slice(1) : a; return weak ? { l: foldKey(text), text: text, weak: true } : { l: foldKey(text), text: text }; });
+}
+function dsoLabel(i) {
+  const D = bulkDso, tn = D.typeNames[D.type[i]], full = DSO_TYPE[tn] || tn, title = D.title[i];
+  return { name: title || D.pretty[i], full: full, type: full + (title ? ' · ' + nbsp(D.pretty[i]) : '') + caldwellOf(D.alias[i]) };
+}
+function galLabel(i) {
+  const G = bulkGal, gt = galType(G.t[i]), title = G.title[i];
+  return { name: title || G.names[i], gt: gt, type: gt[0] + (title ? ' · ' + nbsp(G.names[i]) : '') + caldwellOf(G.alias[i]) };
+}
+function exoType(i) { const E = bulkExo; return 'Exoplanet · ' + E.hosts[i] + (E.hostIau[i] ? ' (' + E.hostIau[i] + ')' : ''); }
+
 const SAT_CLASS = [
   { label: 'Space station',           color: '#ffffff', rgb: '255,255,255' },
   { label: 'Starlink satellite',      color: '#8fd3ff', rgb: '143,211,255' },
@@ -1449,7 +1563,7 @@ function bulkSatObject(k) {
   const o = addObject({
     id: id, name: name, type: cls.label, kind: 'probe', category: 'satellites', color: cls.color,
     radiusAU: 0, mode: 'gp', satIndex: k, prio: 63, minPx: 0,
-    data: { sizeM: size ? size[0] : 0, sizeWhat: size ? size[1] : '', sizeApprox: !!(size && size[2]),
+    data: { aka: S.alias[k] || [], sizeM: size ? size[0] : 0, sizeWhat: size ? size[1] : '', sizeApprox: !!(size && size[2]),
             desc: famous || ('From Celestrak\'s active-satellite catalogue. Position is a two-body propagation of the published mean elements, accurate near the element epoch.'),
             stats: { 'Class': cls.label, 'Altitude (perigee)': Math.round(a * (1 - e) - 6371).toLocaleString() + ' km',
                      'Altitude (apogee)': Math.round(a * (1 + e) - 6371).toLocaleString() + ' km',
@@ -1505,6 +1619,21 @@ function l2Position(o, jd) {
     p.y += u.y * c + v.y * sn;
     p.z += u.z * c + v.z * sn;
   }
+  return p;
+}
+
+/* A retired L2 craft's own orbit round the Sun: one ellipse for each stretch between close passes of Earth, which bend
+   its path, eased from one to the next over RETIRE_EASE days either side of each switch. */
+const RETIRE_EASE = 30;
+function retiredOrbitPos(o, jd) {
+  const S = o.retireOrbits, T = (jd - J2000) / 36525;
+  let k = 0;
+  while (k + 1 < S.length && jd >= S[k + 1].jd) k++;
+  const p = keplerPos(S[k].el, T);
+  let q = null, s = 0;
+  if (k + 1 < S.length && jd > S[k + 1].jd - RETIRE_EASE) { q = keplerPos(S[k + 1].el, T); s = (jd - (S[k + 1].jd - RETIRE_EASE)) / (2 * RETIRE_EASE); }
+  else if (k > 0 && jd < S[k].jd + RETIRE_EASE) { q = keplerPos(S[k - 1].el, T); s = 1 - (jd - (S[k].jd - RETIRE_EASE)) / (2 * RETIRE_EASE); }
+  if (q) { p.x += (q.x - p.x) * s; p.y += (q.y - p.y) * s; p.z += (q.z - p.z) * s; }
   return p;
 }
 
@@ -1617,6 +1746,13 @@ function updatePositions(jd) {
       o.lagDeg = o.driftDegYr * yrs;
     } else if (o.mode === 'l2' || o.mode === 'l2halo') {
       const q = l2Position(o, jd);
+      o.retiredNow = o.retireJd != null && jd > o.retireJd;
+      if (o.retiredNow) {
+        /* retired: its own orbit round the Sun, eased in from L2 over the first months, while Earth's pull still bent its path */
+        const k = retiredOrbitPos(o, jd), s = Math.min(1, (jd - o.retireJd) / o.retireBlend);
+        q.x += (k.x - q.x) * s; q.y += (k.y - q.y) * s; q.z += (k.z - q.z) * s;
+        q.cruising = false;
+      }
       o.pos.x = q.x; o.pos.y = q.y; o.pos.z = q.z;
       o.cruising = q.cruising;
       o.cruiseFrac = q.f;
@@ -1809,6 +1945,37 @@ const opts = {
   constellations: true, deepfields: true, structures: 'shells', surfaces: false, freeRotate: false,
   mwGain: 0.30           /* Milky Way brightness — calibrated against the reference */
 };
+
+/* ---- Settings that survive a reload ----
+   The switches in Settings are kept in the browser's own storage. Only what differs from the defaults is stored, so
+   a default that changes in a later version still reaches everyone who never touched that switch. An entry that is
+   missing, damaged or of the wrong type is ignored, and a browser that refuses storage simply starts from the
+   defaults every time. */
+const OPT_DEFAULTS = Object.assign({}, opts);
+const OPT_KEYS = Object.keys(OPT_DEFAULTS).filter(function (k) { return k !== 'mwGain'; });       /* mwGain is not a setting */
+const OPT_STORE = 'cosmos-settings';
+let optsKept = null;                     /* true: the browser holds the choices; false: it refused; null: nothing to hold yet */
+function optValid(k, v) { return k === 'structures' ? (v === 'shells' || v === 'outlines' || v === 'off') : typeof v === 'boolean'; }
+(function () {
+  try {
+    const raw = window.localStorage.getItem(OPT_STORE);
+    if (raw === null) return;
+    const s = JSON.parse(raw);
+    if (!s || s.v !== 1 || !s.o || typeof s.o !== 'object') return;
+    OPT_KEYS.forEach(function (k) {
+      if (Object.prototype.hasOwnProperty.call(s.o, k) && optValid(k, s.o[k])) { opts[k] = s.o[k]; optsKept = true; }
+    });
+  } catch (e) { /* no storage, or an entry that is not ours: the defaults stand */ }
+})();
+function optsSave() {
+  try {
+    const diff = {}; let n = 0;
+    OPT_KEYS.forEach(function (k) { if (opts[k] !== OPT_DEFAULTS[k]) { diff[k] = opts[k]; n++; } });
+    if (n) window.localStorage.setItem(OPT_STORE, JSON.stringify({ v: 1, o: diff }));
+    else window.localStorage.removeItem(OPT_STORE);
+    optsKept = true;
+  } catch (e) { optsKept = false; }
+}
 
 let selectedId = null;
 let focusCategory = null;   /* which category panel is open */
@@ -2574,7 +2741,39 @@ function drawRings(o, p, planetR, sunScreen, front) {
   ctx.restore();
 }
 
+/* A dormant black hole swallows almost nothing, so there is no glowing disc to see. What is left is its shadow, about
+   2.6 times as wide as the horizon, with the starlight from behind it bent into a thin bright ring at the edge. From far
+   away it is shown as a faint hollow ring, so that it can still be found and picked. */
+function drawDormantHole(o, p) {
+  const shadowPx = 2.6 * (o.radiusAU / p.z) * focal;
+  ctx.save();
+  if (shadowPx < 4) {
+    ctx.strokeStyle = 'rgba(170,182,255,0.62)'; ctx.lineWidth = 1.1;
+    ctx.beginPath(); ctx.arc(p.x, p.y, 4.5, 0, TAU); ctx.stroke();
+    ctx.restore();
+    return;
+  }
+  /* starlight from behind, bunched up just outside the shadow */
+  const lg = ctx.createRadialGradient(p.x, p.y, shadowPx, p.x, p.y, shadowPx * 1.9);
+  lg.addColorStop(0, 'rgba(214,222,255,0.30)');
+  lg.addColorStop(0.25, 'rgba(170,182,255,0.10)');
+  lg.addColorStop(1, 'rgba(170,182,255,0)');
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.fillStyle = lg;
+  ctx.beginPath(); ctx.arc(p.x, p.y, shadowPx * 1.9, 0, TAU); ctx.fill();
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.fillStyle = '#000';
+  ctx.beginPath(); ctx.arc(p.x, p.y, shadowPx, 0, TAU); ctx.fill();
+  /* the photon ring: light that has gone round the hole before reaching us */
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.strokeStyle = 'rgba(226,232,255,0.55)';
+  ctx.lineWidth = Math.max(1, shadowPx * 0.025);
+  ctx.beginPath(); ctx.arc(p.x, p.y, shadowPx * 1.01, 0, TAU); ctx.stroke();
+  ctx.restore();
+}
+
 function drawBlackHole(o, p) {
+  if (o.data && o.data.dormant) { drawDormantHole(o, p); return; }
   const shadowPx = Math.max(1.2, (o.radiusAU / p.z) * focal);
   const rot = (simJd - J2000) * 0.9;
 
@@ -3788,7 +3987,9 @@ function zoomBy(f) {
     cam.fovGoal = clamp(cam.fovGoal * f, FOV_MIN, FOV_DEFAULT);
     return;
   }
-  cam.distGoal = clamp(cam.distGoal * f, MIN_DIST, MAX_DIST);
+  const fo = cam.follow && byId[cam.follow];
+  const floor = Math.min(MIN_DIST, fo ? objectViewDistance(fo) : MIN_DIST);     /* a stellar black hole is framed closer than MIN_DIST */
+  cam.distGoal = clamp(cam.distGoal * f, Math.min(floor, cam.distGoal), MAX_DIST);
 }
 
 function pick(clientX, clientY, fly) {
@@ -3799,7 +4000,7 @@ function pick(clientX, clientY, fly) {
     const o = objects[i];
     if (!o.screen || (o.noRender && o.kind !== 'deepfield')) continue;
     const d = Math.hypot(o.screen.x - mx, o.screen.y - my);
-    const r = Math.max(o.minPx || 2, (o.radiusAU / o.screen.z) * focal);
+    const r = Math.max(o.minPx || 2, (o.radiusAU / o.screen.z) * focal * (o.kind === 'blackhole' && o.data && o.data.dormant ? 2.6 : 1));
     const reach = Math.max(14, r + 8);
     if (d < reach && d < bestD + r) { best = o; bestD = d; }
   }
@@ -3819,13 +4020,13 @@ function objectViewDistance(o) {
   if (o.kind === 'region')    return o.regionRadius * 2.6;
   if (o.kind === 'probe') {
     if (o.mode === 'gp') return 0.00004;
-    if (o.mode === 'l2' || o.mode === 'l2halo') return 0.035;          /* Earth and L2 both in view */
+    if ((o.mode === 'l2' || o.mode === 'l2halo') && !o.retiredNow) return 0.035;          /* Earth and L2 both in view */
     const host = o.parent && byId[o.parent];
     if (host) return Math.max(frameDistance(host.radiusAU, 0.22), o.aAU ? o.aAU * 1.6 : 0);
     return 2.2;
   }
   /* a black hole's visible extent is its disc, ~9.5x the shadow radius */
-  if (o.kind === 'blackhole') return frameDistance(o.radiusAU * 9.5, 0.55);
+  if (o.kind === 'blackhole') return frameDistance(o.radiusAU * (o.data && o.data.dormant ? 5 : 9.5), 0.55);   /* a dormant one has no disc: its shadow and ring */
   if (o.kind === 'distant') return o.sub === 'cluster' ? frameDistance(o.radiusAU, 0.55) : frameDistance(o.jetDir ? 200000 * LY_AU : o.radiusAU * 1.4, 0.6);
   if (o.kind === 'deepsky')   return frameDistance(o.radiusAU, 0.42);
   if (o.kind === 'neutron')   return frameDistance(o.radiusAU, 0.30);
@@ -4004,7 +4205,8 @@ function openCategory(catId) {
     const far = function (o) { return o.data.z != null ? o.data.z : (o.data.dMly || 0) / 14000; };
     const imbh = function (o) { return !!o.data.imbh || /intermediate/i.test(o.type); };
     const du = objects.filter(function (o) { return o.kind === 'distant'; });
-    sections = [['Stellar black holes', list.filter(function (o) { return o.data.sub === 'stellarbh'; }).sort(byD)],
+    sections = [['Dormant stellar black holes, found by Gaia', list.filter(function (o) { return o.data.sub === 'stellarbh' && o.data.dormant; }).sort(byD)],
+                ['Stellar black holes feeding on a companion', list.filter(function (o) { return o.data.sub === 'stellarbh' && !o.data.dormant; }).sort(byD)],
                 ['Middleweights', list.filter(function (o) { return o.data.sub !== 'stellarbh' && imbh(o); }).sort(byD)],
                 ['Giants at the hearts of galaxies', list.filter(function (o) { return o.data.sub !== 'stellarbh' && !imbh(o) && !o.data.agn; }).sort(byD)],
                 ['Active galaxies', list.filter(function (o) { return o.data.agn; }).sort(byD)],
@@ -4058,7 +4260,7 @@ $('reopenBtn').addEventListener('click', function () {
 function probeHost(o) {
   if (o.kind !== 'probe') return null;
   if (o.parent) return o.parent;
-  if (o.mode === 'l2' || o.mode === 'l2halo' || o.mode === 'gp') return 'earth';
+  if (((o.mode === 'l2' || o.mode === 'l2halo') && !o.retiredNow) || o.mode === 'gp') return 'earth';   /* a retired L2 craft has left Earth */
   return null;
 }
 function relatedGroups(o) {
@@ -4155,7 +4357,7 @@ function renderRelated(o) {
   const t = $('btnSatLayer');
   if (t) t.addEventListener('click', function () {
     opts.satellites = !opts.satellites;
-    const cb = $('optSatellites'); if (cb) cb.checked = opts.satellites;
+    settingsChanged();
     renderRelated(o);
   });
 }
@@ -4185,10 +4387,12 @@ function renderStats(o) {
   const stats = (o.data && o.data.stats) || {};
   const hasDist = stats['Distance'] != null;                 /* the distance once, not two or three times */
   Object.keys(stats).forEach(function (k) { if (!(hasDist && k === 'Distance from Sun')) rows.push([k, stats[k]]); });
+  const aka = akaShown(o);
+  if (aka) rows.unshift(['Also known as', aka]);
 
   if (o.kind !== 'region' && o.kind !== 'constellation' && o.kind !== 'deepfield' && o.kind !== 'ngc' && o.kind !== 'distant') {
     const rSun = Math.hypot(o.pos.x, o.pos.y, o.pos.z);
-    if (o.kind === 'star' || o.kind === 'blackhole') {
+    if (o.kind === 'star' || o.kind === 'blackhole' || o.ownDist) {
       if (!hasDist && stats['Distance from Sun'] == null) rows.push(['Distance from Sun', fmtDist(rSun)]);
     } else if (o.kind !== 'sun') {
       rows.push(['Distance from Sun', fmtDist(rSun)]);
@@ -4287,7 +4491,7 @@ function bulkStarObject(i) {
     radiusAU: (est || sp.r) * R_SUN_AU, appMag: mag,
     absMag: mag - 5 * (Math.log(ly / (LY_AU && PC_LY) || 1) / Math.LN10),
     fixed: { x: S.x[i], y: S.y[i], z: S.z[i] }, prio: 38 - mag, minPx: 1.2,
-    data: { d: ly, desc: 'From the HYG catalogue of nearby and naked-eye stars.',
+    data: { aka: (e && e[4]) || [], d: ly, desc: 'From the HYG catalogue of nearby and naked-eye stars.',
             stats: { 'Magnitude': mag.toFixed(2), 'Distance': fmtLy(ly),
                      'Spectral type': spect || '—', 'Constellation': e ? e[2] : '—',
                      'Radius': est ? '≈ ' + (est >= 100 ? Math.round(est / 10) * 10 : est >= 10 ? Math.round(est) : est.toFixed(est >= 1 ? 1 : 2)) + ' × Sun (' + (rough ? 'rough estimate' : 'estimated') + ' from brightness and colour)' : 'No estimate (this catalogue gives only brightness and colour)' } }
@@ -4302,22 +4506,17 @@ function bulkStarObject(i) {
 function bulkDsoObject(i) {
   const id = 'ngc_' + i;
   if (byId[id]) return byId[id];
-  const D = bulkDso, INV = 1 / 32767;
+  const D = bulkDso, INV = 1 / 32767, L = dsoLabel(i), full = L.full;
   const dir = norm({ x: D.x[i] * INV, y: D.y[i] * INV, z: D.z[i] * INV });
   const mag = D.mag[i] * 0.01, maj = D.maj[i] * 0.01;
-  const tn = D.typeNames[D.type[i]];
-  const full = { G: 'Galaxy', GPair: 'Galaxy pair', GTrpl: 'Galaxy triplet', GGroup: 'Galaxy group',
-                 PN: 'Planetary nebula', OCl: 'Open cluster', GCl: 'Globular cluster',
-                 'Cl+N': 'Cluster with nebulosity', HII: 'H II region', Neb: 'Nebula',
-                 RfN: 'Reflection nebula', SNR: 'Supernova remnant', EmN: 'Emission nebula',
-                 DrkN: 'Dark nebula', '*Ass': 'Stellar association' }[tn] || tn;
   const o = addObject({
-    id: id, name: D.common[i] || D.names[i], type: full, kind: 'ngc', category: 'deepsky',
+    id: id, name: L.name, type: L.type, kind: 'ngc', category: 'deepsky',
     color: '#cdd6ee', radiusAU: 0, dir: dir,
     fixed: { x: dir.x * 1e11, y: dir.y * 1e11, z: dir.z * 1e11 },
     prio: 25, minPx: 0, noRender: true, angArcmin: maj > 0 ? maj : 0,
-    data: { desc: 'From the OpenNGC catalogue, which carries no distances, so this is shown as a direction on the sky rather than placed in depth.',
-            stats: { 'Catalogue name': D.names[i], 'Type': full,
+    data: { aliases: [D.pretty[i], D.names[i]], aka: D.alias[i] || [],
+            desc: 'From the OpenNGC catalogue, which carries no distances, so this is shown as a direction on the sky rather than placed in depth.',
+            stats: { 'Catalogue name': D.pretty[i], 'Type': full,
                      'Magnitude': mag > 90 ? '—' : mag.toFixed(1),
                      'Apparent size': maj > 0 ? maj.toFixed(1) + ' arcmin' : '—' } }
   });
@@ -4333,92 +4532,291 @@ function bulkExoObject(i) {
   const dir = norm({ x: E.x[i] * INV, y: E.y[i] * INV, z: E.z[i] * INV });
   const rE = E.rad[i] * 0.01, a = E.a[i] / 100000, per = E.per[i] * 0.01;
   const o = addObject({
-    id: id, name: E.names[i], type: 'Exoplanet · ' + E.hosts[i], kind: 'exoplanet',
+    id: id, name: E.names[i], type: exoType(i), kind: 'exoplanet',
     category: 'exoplanets', color: '#9fb4c8', color2: '#9fb4c8',
     radiusAU: (Math.max(rE, 0.4) * 6371) / AU_KM,
     fixed: { x: dir.x * dAU, y: dir.y * dAU, z: dir.z * dAU }, prio: 26, minPx: 1.6,
-    data: { desc: 'From the NASA Exoplanet Archive. Shown at its host system\'s position; the orbit itself is not modelled for bulk catalogue entries.',
-            stats: { 'Host star': E.hosts[i], 'Distance': fmtLy(pc * PC_LY),
+    data: { aka: (E.iau[i] ? [E.iau[i]] : []).concat(E.hostIau[i] ? ['~' + E.hostIau[i]] : [], (typeof NAMES_EXO_ALSO !== 'undefined' && NAMES_EXO_ALSO[E.names[i]]) || []),
+            desc: 'From the NASA Exoplanet Archive. Shown at its host system\'s position; the orbit itself is not modelled for bulk catalogue entries.',
+            stats: { 'Host star': E.hosts[i] + (E.hostIau[i] ? ' (' + E.hostIau[i] + ')' : ''), 'Distance': fmtLy(pc * PC_LY),
                      'Orbit radius': a > 0 ? a.toFixed(4) + ' AU' : '—',
                      'Year': per > 0 ? per.toFixed(2) + ' days' : '—',
                      'Radius': rE > 0 ? rE.toFixed(2) + ' × Earth' : '—',
                      'Discovered': E.year[i] || '—' } }
   });
+  if (E.iau[i]) o.data.stats = Object.assign({ 'IAU name': E.iau[i] }, o.data.stats);
   if (!(rE > 0)) o.sizeUnknown = 'No radius has been measured for ' + o.name + ', so its size is not known.';
   else o.sizeR = rE * 6371 / AU_KM;                       /* the real radius; radiusAU keeps a floor so tiny planets stay drawable */
   o.pos = o.fixed;
   return o;
 }
 
-/* Search returns lightweight rows. Promoting a catalogue entry into the live scene
-   on every keystroke leaked objects into the per-frame loops and produced duplicate
-   results once an entry existed in both `objects` and the catalogue. */
+/* ---- Extra names for the hand-built objects (catalog-names.js) ----
+   `aka` holds the names added there; a leading ~ marks a translation or a part (Great Bear, Big Dipper), which is
+   found by search but never outranks something actually called that. Deep-sky objects also get their catalogue
+   numbers written beside the name. */
+if (typeof NAMES_CURATED !== 'undefined') for (const id in NAMES_CURATED) {
+  const o = byId[id];
+  if (!o) continue;
+  if (!o.data) o.data = {};
+  o.data.aka = NAMES_CURATED[id];
+}
+if (typeof NAMES_ALSO !== 'undefined') for (const id in NAMES_ALSO) {
+  const o = byId[id];
+  if (o && !(o.data && o.data.also)) o.type += ' · ' + nbsp(NAMES_ALSO[id]);
+}
+/* the other names worth showing in the panel: not the translations, and not what is already written above them */
+function akaShown(o) {
+  const d = o.data || {}, list = d.aka || [];
+  if (!list.length) return '';
+  const seen = {}, out = [], shown = tightName(foldName(o.name + ' ' + (o.type || '')));
+  seen[tightName(foldName(o.name))] = 1;
+  if (d.stats && d.stats['IAU name']) seen[tightName(foldName(d.stats['IAU name']))] = 1;      /* it has its own row */
+  list.forEach(function (a) {
+    if (a.charAt(0) === '~' || /^Messier \d+$/.test(a)) return;           /* "Messier 42" is only "M 42" spelled out */
+    const k = tightName(foldName(a));
+    if (seen[k] || shown.indexOf(k) >= 0) return;
+    seen[k] = 1; out.push(a);
+  });
+  return out.join(', ');
+}
+
+/* ---- Search ----
+   One search serves the search box, the trip and size pickers, and links written by hand. A name is tried in the
+   spellings people use ("Messier 31", "Kepler-22b", "Gliese 581", "Halley's Comet", "Epsilon Eridani b"), and the
+   results are ranked: an exact name first, then names that begin with the words typed, then names containing them
+   as whole words, then names that merely start with the same letters, then anything containing them. Hand-built
+   objects come before catalogue rows of the same rank.
+   Results are lightweight rows: promoting a catalogue entry into the live scene on every keystroke leaked objects
+   into the per-frame loops, so a row is promoted only when it is picked. */
 function bulkRow(id, name, type, color, make) {
   return { id: id, name: name, type: type, color: color, promote: make, bulkRow: true };
 }
-function searchBulk(q, out, limit) {
-  const qk = q.replace(/\s+/g, '');                        /* NGC/IC names carry no spaces ("ngc 457" must find NGC0457); PN, SNR and NED names do, so q is tested too */
-  const have = {};
-  for (let i = 0; i < out.length; i++) have[out[i].id] = 1;
-  if (bulkStars) {
-    const nm = bulkStars.named;
-    for (const k in nm) {
-      if (out.length >= limit) return;
-      if (nm[k][1].toLowerCase().indexOf(q) >= 0 && !have['hyg' + k])
-        out.push(bulkRow('hyg' + k, nm[k][1], 'Star', '#dfe6ff', bulkStarObject.bind(null, +k)));
+const GREEK3 = { alpha: 'alf', beta: 'bet', gamma: 'gam', delta: 'del', epsilon: 'eps', zeta: 'zet', eta: 'eta', theta: 'tet', iota: 'iot',
+  kappa: 'kap', lambda: 'lam', mu: 'mu', nu: 'nu', xi: 'xi', omicron: 'omi', pi: 'pi', rho: 'rho', sigma: 'sig', tau: 'tau',
+  upsilon: 'ups', phi: 'phi', chi: 'chi', psi: 'psi', omega: 'ome' };
+/* constellation genitives, the two-word ones first */
+const GENITIVE3 = { 'canum venaticorum': 'cvn', 'canis majoris': 'cma', 'canis minoris': 'cmi', 'comae berenices': 'com', 'coronae australis': 'cra',
+  'coronae borealis': 'crb', 'leonis minoris': 'lmi', 'piscis austrini': 'psa', 'trianguli australis': 'tra', 'ursae majoris': 'uma', 'ursae minoris': 'umi',
+  andromedae: 'and', antliae: 'ant', apodis: 'aps', aquarii: 'aqr', aquilae: 'aql', arae: 'ara', arietis: 'ari', aurigae: 'aur', bootis: 'boo', caeli: 'cae',
+  camelopardalis: 'cam', cancri: 'cnc', capricorni: 'cap', carinae: 'car', cassiopeiae: 'cas', centauri: 'cen', cephei: 'cep', ceti: 'cet',
+  chamaeleontis: 'cha', circini: 'cir', columbae: 'col', corvi: 'crv', crateris: 'crt', crucis: 'cru', cygni: 'cyg', delphini: 'del', doradus: 'dor',
+  draconis: 'dra', equulei: 'equ', eridani: 'eri', fornacis: 'for', geminorum: 'gem', gruis: 'gru', herculis: 'her', horologii: 'hor', hydrae: 'hya',
+  hydri: 'hyi', indi: 'ind', lacertae: 'lac', leonis: 'leo', leporis: 'lep', librae: 'lib', lupi: 'lup', lyncis: 'lyn', lyrae: 'lyr', mensae: 'men',
+  microscopii: 'mic', monocerotis: 'mon', muscae: 'mus', normae: 'nor', octantis: 'oct', ophiuchi: 'oph', orionis: 'ori', pavonis: 'pav', pegasi: 'peg',
+  persei: 'per', phoenicis: 'phe', pictoris: 'pic', piscium: 'psc', puppis: 'pup', pyxidis: 'pyx', reticuli: 'ret', sagittae: 'sge', sagittarii: 'sgr',
+  scorpii: 'sco', sculptoris: 'scl', scuti: 'sct', serpentis: 'ser', sextantis: 'sex', tauri: 'tau', telescopii: 'tel', trianguli: 'tri', tucanae: 'tuc',
+  velorum: 'vel', virginis: 'vir', volantis: 'vol', vulpeculae: 'vul' };
+/* every word typed is a word of the type text, or from three letters on starts one (at least two words): 'dormant black hole'
+   finds 'dormant stellar-mass black hole', but the 'e' of 'PDS 70 e' is not found inside 'exoplanet' */
+function typeWords(ty, q) {
+  const w = q.split(/[^\p{L}\p{N}]+/u).filter(Boolean), tw = ty.split(/[^\p{L}\p{N}]+/u);
+  if (w.length < 2) return false;
+  for (let i = 0; i < w.length; i++) {
+    const x = w[i];
+    if (!tw.some(function (t) { return x.length > 2 ? t.indexOf(x) === 0 : t === x; })) return false;
+  }
+  return true;
+}
+/* what was typed, and the other ways the catalogues might spell it; each as folded text q and its tight form k */
+function queryForms(raw) {
+  const q = foldName(raw).replace(/\s+/g, ' ').trim(), out = [], seen = {};
+  const add = function (s) { s = s.trim(); if (s && !seen[s]) { seen[s] = 1; out.push({ q: s, k: tightName(s) }); } };
+  add(q);
+  let m;
+  if ((m = /^the (.+)$/.exec(q))) add(m[1]);
+  if ((m = /^messier ?(\d+)$/.exec(q))) add('m ' + m[1]);
+  if ((m = /^c ?(\d{1,3})$/.exec(q))) add('caldwell ' + m[1]);
+  if ((m = /^gliese ?(\d.*)$/.exec(q))) { add('gj ' + m[1]); add('gl ' + m[1]); }
+  if ((m = /^gj ?(\d.*)$/.exec(q))) add('gliese ' + m[1]);
+  if ((m = /^abell ?(\d+)$/.exec(q))) add('a ' + m[1]);
+  if ((m = /^(?:sharpless|sh) ?(?:2 ?- ?|2 )?(\d+)$/.exec(q))) add('sh2-' + m[1]);
+  if ((m = /^comet (.+)$/.exec(q)) || (m = /^(.+?)(?:'s)? comet$/.exec(q))) add(m[1]);
+  let g = ' ' + q + ' ', hit = false;                    /* "Epsilon Eridani b" is catalogued as "eps Eri b", "47 Ursae Majoris" as "47 UMa" */
+  for (const gen in GENITIVE3) if (g.indexOf(' ' + gen + ' ') >= 0) { g = g.replace(' ' + gen + ' ', ' ' + GENITIVE3[gen] + ' '); hit = true; }
+  g = g.trim();
+  if (hit && g.indexOf(' ') > 0) add(g.split(' ').map(function (w) { return GREEK3[w] || w; }).join(' '));   /* not for a bare "Trianguli Australis": "tra" would only find TRAPPIST */
+  return out;
+}
+/* how well a name answers the query:
+     0    it is the name
+     1    the name starts with it, as whole words ("orion" in Orion Nebula)
+     1.2  it is whole words later in the name ("veil" in Western Veil)
+     1.5  the name starts with it, part-way through a word ("veil" in Veillet)
+     2    a later word starts with it; 3 it is somewhere inside; -1 not at all.
+   Spaces, hyphens and catalogue zero-padding are forgiven for 0 and 1.5, so "kepler22b" is Kepler-22 b and "ngc281" is NGC 281. */
+function nameTier(l, forms) {
+  let best = -1;
+  for (let f = 0; f < forms.length; f++) {
+    const q = forms[f].q, k = forms[f].k, p = l.indexOf(q);
+    let t = -1;
+    if (p >= 0) {
+      const end = p + q.length, c = end < l.length ? l.charCodeAt(end) : 32;
+      const whole = c === 32 || c === 41 || c === 47 || c === 45 || c === 44 || c === 39 || c === 40;   /* the match ends where a word does */
+      if (p === 0) t = l.length === q.length ? 0 : whole ? 1 : 1.5;
+      else { const b = l.charCodeAt(p - 1); t = (b === 32 || b === 40 || b === 47 || b === 45) ? (whole ? 1.2 : 2) : 3; }
     }
+    if (t !== 0 && k && l.charCodeAt(0) === k.charCodeAt(0)) {
+      const lk = tightName(l);
+      if (lk === k) t = 0; else if ((t < 0 || t > 1.5) && k.length > 1 && lk.indexOf(k) === 0) t = 1.5;
+    }
+    if (t >= 0 && (best < 0 || t < best)) { best = t; if (t === 0) break; }
+  }
+  return best;
+}
+function searchKeys(o) {
+  const d = o.data || {};
+  return { l: foldKey(o.name), id: o.id.toLowerCase(), ty: foldName(o.type || ''), al: packNames(d.aliases || []), ak: packNames(d.aka || []) };
+}
+/* an object's best rank over its name, id, hand-written aliases (as good as the name), added names (a shade behind),
+   translations (well behind) and, last, its type. `via` is the other name that matched, when it was not the name itself. */
+function objTier(o, forms) {
+  const s = o._s || (o._s = searchKeys(o));
+  let best = nameTier(s.l, forms), via = null, wx = false;
+  if (best !== 0) for (let f = 0; f < forms.length; f++) if (forms[f].k === s.id) { best = 0; break; }
+  for (let i = 0; i < s.al.length && best !== 0; i++) { const t = nameTier(s.al[i].l, forms); if (t >= 0 && (best < 0 || t < best)) { best = t; via = s.al[i].text; } }
+  for (let i = 0; i < s.ak.length && best !== 0; i++) {
+    let t = nameTier(s.ak[i].l, forms);
+    if (t < 0) continue;
+    const full = t === 0;
+    t = s.ak[i].weak ? (t === 0 ? 1.3 : t <= 1.5 ? 2.5 : 9) : t + 0.1;       /* a translation typed in full comes after real names made of those words, before names that merely start so */
+    if (t < 9 && (best < 0 || t < best)) { best = t; via = s.ak[i].text; wx = s.ak[i].weak && full; }
+  }
+  if (best < 0 || best > 3.2) for (let f = 0; f < forms.length; f++) if (s.ty.indexOf(forms[f].q) >= 0 || typeWords(s.ty, forms[f].q)) { best = 3.2; via = null; wx = false; break; }
+  if (best < 0) return null;
+  if (via) { const shown = s.l + ' ' + s.ty; for (let f = 0; f < forms.length; f++) if (shown.indexOf(forms[f].q) >= 0) { via = null; break; } }
+  return { t: best, via: via, wx: wx };
+}
+/* folded names for the catalogue rows, built the first time anything is searched */
+let searchPrepared = false;
+function searchPrep() {
+  if (searchPrepared) return;
+  searchPrepared = true;
+  const pack = packNames;
+  if (bulkDso) { const D = bulkDso; D.fp = D.pretty.map(foldName); D.ft = D.title.map(function (t) { return t ? foldKey(t) : ''; }); D.fa = D.alias.map(function (a) { return a ? pack(a) : null; }); }
+  if (bulkGal) { const G = bulkGal; G.fx = {}; for (const i in G.title) G.fx[i] = [{ l: foldKey(G.title[i]), text: null }]; for (const i in G.alias) G.fx[i] = (G.fx[i] || []).concat(pack(G.alias[i])); }
+  if (bulkStars) bulkStars.fx = {};                      /* filled as names are met: a constellation's brightest star can be named later */
+  if (bulkExo) { const E = bulkExo; E.fx = {}; for (const i in E.iau) E.fx[i] = pack([E.iau[i]]); for (const i in E.hostIau) E.fx[i] = (E.fx[i] || []).concat(pack(['~' + E.hostIau[i]]));
+    if (typeof NAMES_EXO_ALSO !== 'undefined') for (const nm in NAMES_EXO_ALSO) { const i = E.names.indexOf(nm); if (i >= 0) E.fx[i] = (E.fx[i] || []).concat(pack(NAMES_EXO_ALSO[nm])); } }
+  if (bulkSat) { const S = bulkSat; S.fx = {}; for (const k in S.alias) S.fx[k] = pack(S.alias[k]); }
+  if (bulkSbdb) { const S = bulkSbdb; S.fx = {}; for (const k in S.alias) S.fx[k] = pack(S.alias[k]); }
+}
+/* the best rank among a row's extra names; the first entry of a list with text null is its title */
+function extraTier(list, forms, cur) {
+  for (let i = 0; i < list.length; i++) {
+    let t = nameTier(list[i].l, forms);
+    if (t < 0) continue;
+    const full = t === 0;
+    if (list[i].weak) { if (t > 1.5) continue; t = t === 0 ? 1.3 : 2.5; } else if (list[i].text !== null) t += 0.1;
+    if (cur.t < 0 || t < cur.t) { cur.t = t; cur.via = list[i].text; cur.wx = !!list[i].weak && full; }
+  }
+}
+function findObjects(raw, limit, accept) {
+  const forms = queryForms(raw);
+  if (!forms.length) return [];
+  searchPrep();
+  const cands = [], taken = {};
+  let ord = 0;
+  for (let i = 0; i < objects.length; i++) {
+    const o = objects[i];
+    if (accept && !accept(o)) continue;
+    const r = objTier(o, forms);
+    if (r) { cands.push({ o: o, t: r.t, via: r.via, wx: r.wx, cur: 1, p: o.prio || 0, ord: ord++ }); taken[o.id] = cands.length; }
+  }
+  /* a catalogue's rows, best first: at most `limit` per rank is enough, as rows of one catalogue stay in catalogue order.
+     Between catalogues of equal rank the order is fixed: stars, nebulae and clusters, galaxies, satellites, small bodies, exoplanets. */
+  const CUTS = [0.05, 0.5, 1.05, 1.12, 1.17, 1.25, 1.4, 1.55, 1.7, 2.05, 2.2, 2.6, 3.05];      /* one bucket per rank a row can have */
+  const sweep = function (prefix, n, prio, rank, row, ownerOf) {
+    const B = CUTS.map(function () { return []; }); B.push([]);
+    const cur = { t: -1, via: null, wx: false };
+    for (let i = 0; i < n; i++) {
+      cur.t = -1; cur.via = null; cur.wx = false;
+      rank(i, cur);
+      if (cur.t < 0) continue;
+      const own = ownerOf ? ownerOf(i) : null;
+      if (own) {                                           /* a hand-built object is this row: offer that instead */
+        const o = byId[own];
+        if (!o || (accept && !accept(o))) continue;
+        const t = cur.t + 0.1;
+        if (taken[own] && cands[taken[own] - 1].t <= t) continue;
+        let via = cur.via || row(i).name;                  /* say which of the row's names was typed, unless it is in plain sight */
+        const s = o._s || (o._s = searchKeys(o)), shown = s.l + ' ' + s.ty;
+        for (let f = 0; f < forms.length; f++) if (shown.indexOf(forms[f].q) >= 0) { via = null; break; }
+        if (!taken[own]) { cands.push({ o: o, t: t, via: via, cur: 1, p: o.prio || 0, ord: ord++ }); taken[own] = cands.length; }
+        else { const c = cands[taken[own] - 1]; c.t = t; c.via = via; }
+        continue;
+      }
+      let bi = 0; while (bi < CUTS.length && cur.t >= CUTS[bi]) bi++;
+      const b = B[bi];
+      if (b.length >= limit || byId[prefix + i]) continue; /* enough of this rank already, or already opened and ranked above with the other objects */
+      b.push({ i: i, t: cur.t, via: cur.via, wx: cur.wx });
+    }
+    let left = limit;
+    for (let b = 0; b < B.length && left > 0; b++) for (let k = 0; k < B[b].length && left > 0; k++, left--) {
+      const h = B[b][k], r = row(h.i);
+      if (h.via) { const shown = foldName(r.name + ' ' + r.type); for (let f = 0; f < forms.length; f++) if (shown.indexOf(forms[f].q) >= 0) { h.via = null; break; } }
+      cands.push({ o: r, t: h.t, via: h.via, wx: h.wx, cur: 0, p: prio, ord: ord++ });
+    }
+  };
+  if (bulkStars) {
+    const S = bulkStars, hits = [];
+    for (const k in S.named) {
+      if (byId['hyg' + k]) continue;
+      const e = S.named[k], cur = { t: -1, via: null, wx: false };
+      if (NAMES_OWN.star[e[1]]) continue;                 /* a hand-built star: found above, under that entry */
+      extraTier(S.fx[k] || (S.fx[k] = [{ l: foldKey(e[1]), text: null }].concat(packNames(e[4] || []))), forms, cur);
+      if (cur.t >= 0) hits.push({ k: +k, t: cur.t, via: cur.via, p: 638 - S.mag[k] * 0.01 });
+    }
+    hits.sort(function (a, b) { return a.t - b.t || b.p - a.p; });
+    hits.slice(0, limit).forEach(function (h) { cands.push({ o: bulkRow('hyg' + h.k, S.named[h.k][1], 'Star', '#dfe6ff', bulkStarObject.bind(null, h.k)), t: h.t, via: h.via, cur: 0, p: h.p, ord: ord++ }); });
   }
   if (bulkDso) {
-    if (!bulkDso.curated) {                                 /* 'NGC 457' in a curated object's aliases: that object is offered in place of the bulk row NGC0457 */
-      bulkDso.curated = {};
-      const key = function (a) {                              /* 'NGC 457' -> NGC0457, 'Sh2-117' -> SH2-117, as the catalogue spells them */
-        const m = /^(NGC|IC)\s*0*(\d+)$/i.exec(a);
-        return m ? m[1].toUpperCase() + ('0000' + m[2]).slice(-4) : /^SH2-\d+$/i.test(a) ? a.toUpperCase() : null;
-      };
-      objects.forEach(function (o) { ((o.data && o.data.aliases) || []).concat([o.name]).forEach(function (a) {
-        const k = key(a); if (k && !bulkDso.curated[k]) bulkDso.curated[k] = o.id; }); });
-    }
-    for (let i = 0; i < bulkDso.n && out.length < limit; i++) {
-      if ((bulkDso.lname[i].indexOf(q) >= 0 || bulkDso.lname[i].indexOf(qk) >= 0 || bulkDso.lname[i].replace(/(ngc|ic)0+/, '$1').indexOf(qk) >= 0 || (bulkDso.lcommon[i] && bulkDso.lcommon[i].indexOf(q) >= 0))
-          && !have['ngc_' + i]) {
-        const cid = bulkDso.curated[bulkDso.names[i].toUpperCase()];   /* a curated object owns this catalogue entry: offer it instead */
-        if (cid) { if (byId[cid] && !have[cid]) { out.push(byId[cid]); have[cid] = 1; } continue; }
-        out.push(bulkRow('ngc_' + i, bulkDso.common[i] || bulkDso.names[i],
-                         bulkDso.typeNames[bulkDso.type[i]], '#cdd6ee', bulkDsoObject.bind(null, i)));
-      }
-    }
+    const D = bulkDso;
+    sweep('ngc_', D.n, 500, function (i, cur) {
+      cur.t = nameTier(D.fp[i], forms);
+      if (D.ft[i] && cur.t !== 0) { const t = nameTier(D.ft[i], forms); if (t >= 0 && (cur.t < 0 || t < cur.t)) cur.t = t; }
+      if (D.fa[i] && cur.t !== 0) extraTier(D.fa[i], forms, cur);
+    }, function (i) { const L = dsoLabel(i); return bulkRow('ngc_' + i, L.name, L.type, '#cdd6ee', bulkDsoObject.bind(null, i)); },
+    function (i) { return D.owner[i]; });
   }
   if (bulkGal) {
-    for (let i = 0; i < bulkGal.n && out.length < limit; i++) {
-      if (bulkGal.lname[i].indexOf(q) >= 0 && !have['gal' + i]) {
-        const gt = galType(bulkGal.t[i]);
-        out.push(bulkRow('gal' + i, bulkGal.names[i], gt[0], gt[1], bulkGalObject.bind(null, i)));
-      }
-    }
+    const G = bulkGal, L = G.lname, X = G.fx;
+    sweep('gal', G.n, 400, function (i, cur) {
+      cur.t = nameTier(L[i], forms);
+      if (X[i] && cur.t !== 0) extraTier(X[i], forms, cur);
+    }, function (i) { const l = galLabel(i); return bulkRow('gal' + i, l.name, l.type, l.gt[1], bulkGalObject.bind(null, i)); },
+    function (i) { return G.owner[i]; });
   }
   if (bulkSat) {
-    for (let i = 0; i < bulkSat.n && out.length < limit; i++) {
-      if (bulkSat.lname[i].indexOf(q) >= 0 && !have['sat' + i]) {
-        const cls = SAT_CLASS[bulkSat.cls[i]];
-        out.push(bulkRow('sat' + i, bulkSat.names[i], cls.label, cls.color, bulkSatObject.bind(null, i)));
-      }
-    }
+    const S = bulkSat, L = S.lname, X = S.fx;
+    sweep('sat', S.n, 300, function (i, cur) {
+      cur.t = nameTier(L[i], forms);
+      if (X[i] && cur.t !== 0) extraTier(X[i], forms, cur);
+    }, function (i) { const cls = SAT_CLASS[S.cls[i]]; return bulkRow('sat' + i, S.names[i], cls.label, cls.color, bulkSatObject.bind(null, i)); });
   }
   if (bulkSbdb) {
-    for (let i = 0; i < bulkSbdb.n && out.length < limit; i++) {
-      if ((bulkSbdb.lname[i].indexOf(q) >= 0 || (bulkSbdb.lkey[i] && bulkSbdb.lkey[i].indexOf(q) >= 0)) && !have['sb' + i]) {
-        const cls = SBDB_CLASS[bulkSbdb.cls[i]];
-        out.push(bulkRow('sb' + i, bulkSbdb.names[i], cls.label, cls.color, bulkSbdbObject.bind(null, i)));
-      }
-    }
+    /* "2069 Hubble" is filed under Hubble and comet C/2005 P3 under SWAN, but typing "hubble" or "swan" should still put
+       the telescope and the Swan Nebula first: a match on the name part alone ranks just behind names that start with the query */
+    const S = bulkSbdb, L = S.lname, K = S.lkey, X = S.fx, q0 = forms.map(function (f) { return f.q; });
+    sweep('sb', S.n, 200, function (i, cur) {
+      cur.t = nameTier(L[i], forms);
+      if (cur.t !== 0 && K[i]) { for (let f = 0; f < q0.length; f++) { if (K[i].indexOf(q0[f]) === 0) { const t = K[i].length === q0[f].length ? 1.15 : 1.5; if (cur.t < 0 || t < cur.t) cur.t = t; } } }
+      if (X[i] && cur.t !== 0) extraTier(X[i], forms, cur);
+    }, function (i) { const cls = SBDB_CLASS[S.cls[i]]; return bulkRow('sb' + i, S.names[i], cls.label, cls.color, bulkSbdbObject.bind(null, i)); });
   }
   if (bulkExo) {
-    for (let i = 0; i < bulkExo.n && out.length < limit; i++) {
-      if (bulkExo.lname[i].indexOf(q) >= 0 && !have['exo_' + i])
-        out.push(bulkRow('exo_' + i, bulkExo.names[i], 'Exoplanet · ' + bulkExo.hosts[i],
-                         '#9fb4c8', bulkExoObject.bind(null, i)));
-    }
+    const E = bulkExo, L = E.lname, X = E.fx;
+    sweep('exo_', E.n, 100, function (i, cur) {
+      cur.t = nameTier(L[i], forms);
+      if (X[i] && cur.t !== 0) { extraTier(X[i], forms, cur); if (cur.via === E.hostIau[i]) cur.via = null; }
+    }, function (i) { return bulkRow('exo_' + i, E.names[i], exoType(i), '#9fb4c8', bulkExoObject.bind(null, i)); },
+    function (i) { return E.owner[i]; });
   }
+  cands.sort(function (a, b) { return a.t - b.t || b.cur - a.cur || b.p - a.p || a.ord - b.ord; });
+  const out = cands.slice(0, limit);
+  /* a translation or a group name typed in full ("Ram", "Wolf") can be crowded out by names that merely start with it: keep one in sight */
+  for (let i = limit; i < cands.length; i++) if (cands[i].wx) { out[out.length - 1] = cands[i]; break; }
+  return out;
 }
 
 
@@ -4464,9 +4862,10 @@ function theName(o, cap) {
   const station = { 'ISS (ZARYA)': 'International Space Station', 'CSS (TIANHE)': 'Tiangong space station' }[n];   /* the catalogue names these after one module */
   if (station) return (cap ? 'The ' : 'the ') + station;
   if (n === 'Solar System') return (cap ? 'The ' : 'the ') + n;
-  if (/^The /.test(n)) n = n.slice(4);
+  const had = /^The /.test(n);
+  if (had) n = n.slice(4);
   if (n === 'Observable universe') n = 'observable universe';
-  const art = /^(Moon|Sun)$/.test(n) || (/(Nebula|Galaxy|Cluster|Belt|Cloud|Milky Way|Group|Supercluster|[Uu]niverse|Field|field|Spur|Arm|Wall|Void|Telescope|Observatory|Pleiades|Hyades|Pillars|Cliffs|bulge|Triangle|Arc)\b/.test(n) && !/'s /.test(n) && !/^(NGC|IC|M\d)/.test(n));
+  const art = had || /^(Moon|Sun)$/.test(n) || (/(Nebula|Galaxy|Galaxies|Cluster|Belt|Cloud|Milky Way|Group|Supercluster|[Uu]niverse|Field|field|Spur|Arm|Wall|Void|Telescope|Observatory|Pleiades|Hyades|Pillars|Cliffs|bulge|Triangle|Arc|Twins|Remnant|Loop|Veil|Beehive|Box|Wanderer|Region|Merger|Mushroom|Pan|Pearls)\b/.test(n) && !/'s /.test(n) && !/^(NGC|IC|M\d)/.test(n));
   return (art ? (cap ? 'The ' : 'the ') : '') + n;
 }
 /* The brightest star of a constellation, found in this app's own catalogues by its published position
@@ -4492,7 +4891,7 @@ function lucidaRef(o) {
       if (r > 0 && (S.x[i] * t.x + S.y[i] * t.y + S.z[i] * t.z) / r > near && Math.abs(S.mag[i] * 0.01 - L[3]) < 0.8 && S.mag[i] * 0.01 < bm) { bi = i; bm = S.mag[i] * 0.01; }
     }
     if (bi >= 0) {
-      if (!S.named[bi]) S.named[bi] = [bi, L[0], CON_ABBR[o.id] || '', ''];   /* give it its name, so it can be found by search too */
+      if (!S.named[bi]) S.named[bi] = starAlso([bi, L[0], CON_ABBR[o.id] || '', '']);   /* give it its name, so it can be found by search too */
       best = { hyg: bi, name: S.named[bi][1] };
     }
   }
@@ -4567,7 +4966,7 @@ function tripPlace(o, ref) {
     }
     return { none: d.tripNote || (theName(o, true) + ' is a patch of sky, not a place. The things in it lie at every distance, from nearby stars to galaxies more than thirty billion light years away, so there is no single trip to time.') };
   }
-  if (o.kind === 'ngc') return { none: 'This catalogue carries no distance for ' + o.name + ', so here it is only a direction on the sky and a trip to it cannot be timed.' };
+  if (o.kind === 'ngc') return { none: 'This catalogue carries no distance for ' + theName(o) + ', so here it is only a direction on the sky and a trip to it cannot be timed.' };
   if (o.kind === 'region') {
     const cfg = o.category === 'belts' ? beltCfg(o) : null;
     if (cfg) {
@@ -4899,7 +5298,9 @@ function sizeInfo(o) {
   if (!(o.radiusAU > 0)) return null;
   if (o.kind === 'blackhole') {                             /* 2.953 km of radius per solar mass: a figure worked out from the mass, so say so */
     const m = d.massSuns || d.mass;
-    return { r: o.radiusAU, label: 'Event horizon', what: m ? 'worked out from its mass of ' + (m >= 1e9 ? fmtSuns(m) : m >= 1e6 ? Number((m / 1e6).toPrecision(2)) + ' million Suns' : Number(m.toPrecision(3)).toLocaleString() + ' Suns') : '', approx: true, look: 'bh' };
+    return { r: o.radiusAU, label: 'Event horizon', what: m ? (m >= 1e6 ? 'worked out from its mass of ' + (m >= 1e9 ? fmtSuns(m) : Number((m / 1e6).toPrecision(2)) + ' million Suns')
+                                                                    : 'worked out from a mass of about ' + Number(m.toPrecision(2)).toLocaleString() + ' Suns' + (d.sizeMassNote ? ' (' + d.sizeMassNote + ')' : '')) : '',
+             approx: true, look: 'bh' };
   }
   return { r: o.sizeR || o.radiusAU, label: o.sizeLabel || 'Diameter', what: o.sizeApprox || o.sizeWhat || '', approx: !!o.sizeApprox,
            look: (o.kind === 'star' || o.kind === 'sun') ? 'star' : o.kind === 'deepsky' ? 'glow' : 'ball' };
@@ -4910,7 +5311,7 @@ function sizeWhy(o) {
   if (o.sizeUnknown) return o.sizeUnknown;
   if (o.kind === 'constellation') return o.name + ' is a region of the sky, not an object, so it has no size of its own.';
   if (o.kind === 'deepfield') return theName(o, true) + ' is a patch of sky a telescope stared at. What it shows lies at every distance, so the patch has no single real size.';
-  if (o.kind === 'ngc') return 'This catalogue carries no distance for ' + o.name + ', so its real size cannot be worked out here.';
+  if (o.kind === 'ngc') return 'This catalogue carries no distance for ' + theName(o) + ', so its real size cannot be worked out here.';
   if (o.kind === 'probe') return 'No size is listed for ' + o.name + ' in this catalogue.';
   if (o.kind === 'distant') return d.sizeNote || ('No size has been measured for ' + o.name + '.');
   if (o.kind === 'region' && (o.armIndex != null || o.id === 'bar')) return o.id === 'arm-scutum'
@@ -5037,7 +5438,7 @@ function renderCompare() {
 }
 function lookOf(o, info) {
   return { kind: info.look || 'ball', color: o.color || '#cdd6ee', color2: o.color2 || o.color || '#cdd6ee', ax: info.ax || 1, ay: info.ay || 1,
-           rings: (info.look === 'ball' && o.rings) ? o.rings.outerKm / (o.radiusAU * AU_KM) : 0 };
+           rings: (info.look === 'ball' && o.rings) ? o.rings.outerKm / (o.radiusAU * AU_KM) : 0, dormant: !!(o.data && o.data.dormant) };
 }
 function drawBall(g2, x, y, r, look) {
   const k = look.kind;
@@ -5075,7 +5476,8 @@ function drawBall(g2, x, y, r, look) {
     return;
   }
   if (k === 'bh') {
-    const gr = g2.createRadialGradient(x, y, r, x, y, r * 1.35); gr.addColorStop(0, 'rgba(255,190,110,0.9)'); gr.addColorStop(1, 'rgba(255,190,110,0)');
+    const glowRGB = look.dormant ? '214,222,255' : '255,190,110';
+    const gr = g2.createRadialGradient(x, y, r, x, y, r * 1.35); gr.addColorStop(0, 'rgba(' + glowRGB + ',0.9)'); gr.addColorStop(1, 'rgba(' + glowRGB + ',0)');
     g2.fillStyle = gr; g2.beginPath(); g2.arc(x, y, r * 1.35, 0, TAU); g2.fill();
     g2.fillStyle = '#000'; g2.beginPath(); g2.arc(x, y, r, 0, TAU); g2.fill(); return;
   }
@@ -5137,15 +5539,13 @@ function attachPicker(inputId, listId, which, accept, onPick) {
   const inp = $(inputId), list = $(listId);
   accept = accept || routable;
   function run() {
-    const q = inp.value.trim().toLowerCase();
+    const q = inp.value.trim();
     if (!q) { list.classList.remove('show'); return; }
-    let rows = objects.filter(function (o) { return accept(o) && o.name.toLowerCase().indexOf(q) >= 0; }).slice(0, 8);
-    if (rows.length < 8) searchBulk(q, rows, 8);
-    rows = rows.filter(function (r) { return r.bulkRow || accept(r); });
+    const rows = findObjects(q, 8, accept);
     list.innerHTML = '';
-    rows.forEach(function (r) {
-      const div = document.createElement('div'); div.className = 'search-row';
-      div.innerHTML = '<span class="dot" style="background:' + esc(r.color) + '"></span><span class="nm">' + esc(r.name) + '</span><span class="ty">' + esc(r.type) + '</span>';
+    rows.forEach(function (hit) {
+      const r = hit.o, div = document.createElement('div'); div.className = 'search-row';
+      div.innerHTML = searchRowHtml(hit);
       div.addEventListener('click', function () { const o = r.bulkRow ? r.promote() : r; (onPick || setRouteEnd)(which, o); list.classList.remove('show'); });
       list.appendChild(div);
     });
@@ -5182,42 +5582,27 @@ function drawRoute() {
 const searchInput = $('searchInput'), searchResults = $('searchResults');
 let searchSel = -1, searchList = [];
 
+/* a result row: the name, with what it is on the right; under the name go its catalogue numbers (the rest of the
+   type line) and, when another of its names is what matched, that name */
+function searchRowHtml(hit) {
+  const o = hit.o, parts = String(o.type || '').split(' · '), sub = parts.slice(1);
+  if (hit.via) sub.push(hit.via);
+  return '<span class="dot" style="background:' + esc(o.color) + '"></span><span class="nm">' + esc(o.name) +
+         (sub.length ? '<span class="aka">' + esc(sub.join(' · ')) + '</span>' : '') + '</span><span class="ty">' + esc(parts[0]) + '</span>';
+}
 function runSearch() {
-  const q = searchInput.value.trim().toLowerCase();
+  const q = searchInput.value.trim();
   if (!q) { searchResults.classList.remove('show'); searchList = []; searchSel = -1; return; }
-  /* exact names and ids first, then names that start with the query, then anything
-     containing it — so "leo" is Leo before Galileo and "m31" is Andromeda */
-  const qk = q.replace(/\s+/g, '');
-  const nz = function (s) { return s.replace(/^(ngc|ic)0+(?=\d)/, '$1'); };   /* "ngc0457" is "ngc457" */
-  const scored = [];
-  for (let i = 0; i < objects.length; i++) {
-    const o = objects[i], nm = o.name.toLowerCase();
-    let s = -1;
-    if (nm === q || o.id.toLowerCase() === qk) s = 0;
-    else if (nm.indexOf(q) === 0) s = 1;
-    else if (nm.indexOf(q) >= 0) s = 2;
-    else if ((o.type || '').toLowerCase().indexOf(q) >= 0) s = 3;
-    const al = o.data && o.data.aliases;
-    if (al) for (let k = 0; k < al.length; k++) {
-      const v = al[k].toLowerCase();
-      if (v === q || nz(v.replace(/\s+/g, '')) === nz(qk)) { s = 0; break; }
-      if (v.indexOf(q) === 0 && (s < 0 || s > 1)) s = 1;
-    }
-    if (s >= 0) scored.push({ o: o, s: s, p: o.prio || 0 });
-  }
-  scored.sort(function (x, y) { return x.s - y.s || y.p - x.p; });
-  searchList = scored.slice(0, 12).map(function (x) { return x.o; });
-  if (searchList.length < 12) searchBulk(q, searchList, 12);
+  searchList = findObjects(q, 12);
   searchResults.innerHTML = '';
   if (!searchList.length) {
     searchResults.innerHTML = '<div class="search-empty">Nothing found for "' + esc(q) + '"</div>';
   } else {
-    searchList.forEach(function (o, i) {
+    searchList.forEach(function (hit, i) {
       const row = document.createElement('div');
       row.className = 'search-row' + (i === searchSel ? ' sel' : '');
-      row.innerHTML = '<span class="dot" style="background:' + esc(o.color) + '"></span>' +
-                      '<span class="nm">' + esc(o.name) + '</span><span class="ty">' + esc(o.type) + '</span>';
-      row.addEventListener('click', function () { goSearch(o); });
+      row.innerHTML = searchRowHtml(hit);
+      row.addEventListener('click', function () { goSearch(hit.o); });
       searchResults.appendChild(row);
     });
   }
@@ -5234,7 +5619,7 @@ searchInput.addEventListener('focus', runSearch);
 searchInput.addEventListener('keydown', function (e) {
   if (e.key === 'ArrowDown') { searchSel = Math.min(searchSel + 1, searchList.length - 1); runSearch(); e.preventDefault(); }
   else if (e.key === 'ArrowUp') { searchSel = Math.max(searchSel - 1, 0); runSearch(); e.preventDefault(); }
-  else if (e.key === 'Enter') { const o = searchList[Math.max(searchSel, 0)]; if (o) goSearch(o); }
+  else if (e.key === 'Enter') { const hit = searchList[Math.max(searchSel, 0)]; if (hit) goSearch(hit.o); }
   else if (e.key === 'Escape') { searchResults.classList.remove('show'); searchInput.blur(); }
 });
 document.addEventListener('click', function (e) {
@@ -5279,9 +5664,10 @@ document.addEventListener('click', function (e) {
   if (!e.target.closest('.picker')) document.querySelectorAll('.picker-list').forEach(function (l) { l.classList.remove('show'); });
 });
 /* checkbox captions carry the real counts */
-if (bulkStars) $('lblAllStars').textContent = 'Deep star field — all ' + bulkStars.n.toLocaleString() + ' stars (default ' + bulkStars.defaultN.toLocaleString() + ')';
-if (bulkGal) $('lblAllGalaxies').textContent = 'All ' + bulkGal.n.toLocaleString() + ' galaxies (default ' + bulkGal.defaultN.toLocaleString() + ')';
-if (bulkSbdb) $('lblAllSmall').textContent = 'All ' + bulkSbdb.n.toLocaleString() + ' asteroids & comets (default ' + bulkSbdb.nImp.toLocaleString() + ')';
+function allLabel(id, n, what, usual) { $(id).innerHTML = 'All ' + n.toLocaleString() + ' ' + what + '<small>' + usual.toLocaleString() + ' by default</small>'; }       /* numbers only: safe as markup */
+if (bulkStars) allLabel('lblAllStars', bulkStars.n, 'stars', bulkStars.defaultN);
+if (bulkGal) allLabel('lblAllGalaxies', bulkGal.n, 'galaxies', bulkGal.defaultN);
+if (bulkSbdb) allLabel('lblAllSmall', bulkSbdb.n, 'asteroids and comets', bulkSbdb.nImp);
 
 /* ---- history ---- */
 const history = [];
@@ -5334,25 +5720,71 @@ $('brandHome').addEventListener('click', goHome);
 $('zoomIn').addEventListener('click', function () { zoomBy(1 / 1.7); });
 $('zoomOut').addEventListener('click', function () { zoomBy(1.7); });
 
-/* ---- settings ---- */
+/* ---- settings ----
+   Three presets on top, the switches below in groups. A preset sets everything that decides what is drawn; how the
+   camera turns (free rotation) is left alone. Whatever the switches say is saved (optsSave, next to `opts`). */
 const optMap = { optOrbits: 'orbits', optLabels: 'labels', optMoons: 'moons', optBelts: 'belts',
                  optOort: 'oort', optStars: 'stars', optMilkyWay: 'milkyway', optProbes: 'probes',
                  optRealSize: 'realSize', optConstellations: 'constellations', optDeepFields: 'deepfields', optNgc: 'ngc',
                  optMainBelt: 'mainbelt', optNeo: 'neo', optTrojans: 'trojans', optTno: 'tno', optComets: 'comets',
                  optGalaxies: 'galaxies', optSatellites: 'satellites',
                  optAllStars: 'allStars', optAllGalaxies: 'allGalaxies', optAllSmall: 'allSmallBodies', optSurfaces: 'surfaces', optFreeRotate: 'freeRotate' };
+const PRESET_KEYS = OPT_KEYS.filter(function (k) { return k !== 'freeRotate'; });
+function presetFrom(changes) { const p = {}; PRESET_KEYS.forEach(function (k) { p[k] = OPT_DEFAULTS[k]; }); return Object.assign(p, changes); }
+const PRESETS = {
+  /* the hand-built objects against the stars: no swarms, no catalogue layers, no sky labels */
+  simple: presetFrom({ belts: false, oort: false, mainbelt: false, neo: false, trojans: false, tno: false, comets: false,
+                       ngc: false, galaxies: false, constellations: false, structures: 'outlines' }),
+  standard: presetFrom({}),
+  everything: presetFrom({ satellites: true, surfaces: true, allStars: true, allGalaxies: true, allSmallBodies: true })
+};
+const PRESET_NOTES = {
+  simple: 'The Sun, planets, moons and spacecraft against the stars, with the famous nebulae and galaxies. Asteroid and comet swarms, the catalogue layers and constellation names are hidden.',
+  standard: 'The default view: the brighter stars, the larger asteroids and the brighter galaxies.',
+  everything: 'Every layer and every catalogued object, with satellites and realistic surfaces. Heavier to draw.',
+  custom: 'Your own mix of the switches below.'
+};
+function presetNow() {
+  for (const name in PRESETS) if (PRESET_KEYS.every(function (k) { return opts[k] === PRESETS[name][k]; })) return name;
+  return null;
+}
+/* make the popover say what `opts` says */
+function settingsSync() {
+  Object.keys(optMap).forEach(function (elId) { $(elId).checked = !!opts[optMap[elId]]; });
+  document.querySelectorAll('#segStructures button').forEach(function (b) {
+    const on = b.getAttribute('data-v') === opts.structures;
+    b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  /* "all of them" means nothing while the layer it extends is off */
+  [['optAllStars', opts.stars], ['optAllGalaxies', opts.galaxies],
+   ['optAllSmall', opts.mainbelt || opts.neo || opts.trojans || opts.tno || opts.comets]].forEach(function (d) {
+    const el = $(d[0]); el.disabled = !d[1]; el.parentNode.classList.toggle('off', !d[1]);
+  });
+  const now = presetNow();
+  document.querySelectorAll('#segPreset button').forEach(function (b) {
+    const on = b.getAttribute('data-p') === now;
+    b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  $('presetNote').textContent = PRESET_NOTES[now || 'custom'];
+  const changed = OPT_KEYS.some(function (k) { return opts[k] !== OPT_DEFAULTS[k]; });
+  $('btnSettings').classList.toggle('modified', changed);
+  $('btnSettings').title = changed ? 'Settings (changed from the Standard view)' : 'Settings';
+  const foot = $('setFoot');
+  foot.classList.toggle('hidden', optsKept === null);
+  foot.textContent = optsKept ? 'Your choices are remembered in this browser.' : 'This browser is not letting the page remember your choices.';
+}
+function settingsChanged() { optsSave(); settingsSync(); }
 Object.keys(optMap).forEach(function (elId) {
   const el = $(elId);
-  el.checked = opts[optMap[elId]];
-  el.addEventListener('change', function () { opts[optMap[elId]] = el.checked; });
+  el.addEventListener('change', function () { opts[optMap[elId]] = el.checked; settingsChanged(); });
 });
 document.querySelectorAll('#segStructures button').forEach(function (b) {
-  b.classList.toggle('on', b.getAttribute('data-v') === opts.structures);
-  b.addEventListener('click', function () {
-    opts.structures = b.getAttribute('data-v');
-    document.querySelectorAll('#segStructures button').forEach(function (x) { x.classList.toggle('on', x === b); });
-  });
+  b.addEventListener('click', function () { opts.structures = b.getAttribute('data-v'); settingsChanged(); });
 });
+document.querySelectorAll('#segPreset button').forEach(function (b) {
+  b.addEventListener('click', function () { Object.assign(opts, PRESETS[b.getAttribute('data-p')]); settingsChanged(); });
+});
+settingsSync();
 $('btnSettings').addEventListener('click', function (e) {
   e.stopPropagation();
   const p = $('settingsPopover');
@@ -5566,7 +5998,7 @@ function starTimes() {
 }
 function starLives() { starTimes(); return bulkStars.life; }
 function starAges() { starTimes(); return bulkStars.born; }
-const DEEP_MDWARF = { proxima: 0.122, barnard: 0.16, wolf359: 0.11, lalande: 0.39, trappist1: 0.09, lhs1140: 0.18, toi700: 0.42, k218: 0.50, kepler186: 0.54 };   /* measured masses in Suns; other red dwarfs fall back on radius, which is close to mass */
+const DEEP_MDWARF = { proxima: 0.122, gj1245: 0.119, barnard: 0.16, wolf359: 0.11, lalande: 0.39, trappist1: 0.09, lhs1140: 0.18, toi700: 0.42, k218: 0.50, kepler186: 0.54 };   /* measured masses in Suns; other red dwarfs fall back on radius, which is close to mass */
 function curatedLife(o) {
   if (o.id.indexOf('hyg') === 0) { starTimes(); return bulkStars.life[+o.id.slice(3)]; }   /* a catalogue star promoted by a search keeps its catalogue estimate */
   if (o.id === 'betelgeuse') return 1e5;                    /* a placeholder at the early end of the estimates: see its chapter */
@@ -5728,8 +6160,9 @@ DEEP_CH.push({ id: 'today', x: 0, tag: DEEP_TODAY.tag, title: DEEP_TODAY.title, 
 DEEP_CH.sort(function (p, q) { return p.x - q.x; });
 DEEP_CH.forEach(function (c) { if (c.id) DEEP_X[c.id] = c.x; });
 
-/* published ages, in years, for things the rewind should switch off at the right moment */
-const DEEP_BORN = { betelgeuse: 9e6, siriusA: 2.4e8, siriusB: 2.4e8, vega: 4.5e8, m45: 1.15e8, m42: 2e6, betapic: 2.3e7, hr8799: 4e7, epseri: 6e8,
+/* published ages, in years, for things the rewind should switch off at the right moment. pds70: the isochronal 5.4 Myr
+   (Müller et al. 2018), the young end of a disputed range; its Sco-Cen group is about 15 Myr (see data.js) */
+const DEEP_BORN = { betelgeuse: 9e6, siriusA: 2.4e8, siriusB: 2.4e8, vega: 4.5e8, m45: 1.15e8, m42: 2e6, betapic: 2.3e7, hr8799: 4e7, pds70: 5.4e6, epseri: 6e8,
                     alnilam: 6e6, mintaka: 6e6, alnitak: 6e6, rigel: 8e6, velapulsar: 1.1e4, geminga: 3.4e5 };
 const DEEP_SEEN = { casA: 1680, tychosnr: 1572.86, keplersnr: 1604.77, sn1987a: 1987.15 };   /* the year each explosion's light reached Earth */
 function curatedAge(o) {
@@ -6484,16 +6917,15 @@ function resolveRef(s) {
   const key = function (t) { return String(t).toLowerCase().replace(/[\s_\-−'’.]+/g, ''); }, q = key(s);
   let best = null;
   objects.forEach(function (o) {
-    const names = [o.name, o.id].concat((o.data && o.data.aliases) || []);
+    const names = [o.name, o.id].concat((o.data && o.data.aliases) || [], ((o.data && o.data.aka) || []).filter(function (a) { return a.charAt(0) !== '~'; }));
     if (names.some(function (n) { return key(n) === q; }) && (!best || (o.prio || 0) > (best.prio || 0))) best = o;
   });
   if (best) return best.id;
   const low = s.toLowerCase() + ' ';                   /* "Sirius" is Sirius A: a whole first word, the most prominent first */
   objects.forEach(function (o) { if (o.name.toLowerCase().indexOf(low) === 0 && (!best || (o.prio || 0) > (best.prio || 0))) best = o; });
   if (best) return best.id;
-  const rows = [];
-  searchBulk(s.toLowerCase(), rows, 20);
-  for (let i = 0; i < rows.length; i++) if (key(rows[i].name) === q) return rows[i].promote().id;
+  const rows = findObjects(s, 3);                      /* a catalogue row by any of its names, or a translation (Great Bear): only an exact one will do */
+  if (rows.length && (rows[0].t < 0.5 || rows[0].wx)) return (rows[0].o.bulkRow ? rows[0].o.promote() : rows[0].o).id;
   return null;
 }
 function applyHash() {
@@ -6548,7 +6980,7 @@ $('routeShare').addEventListener('click', shareView);
 $('compareShare').addEventListener('click', shareView);
 if (location.hash.length > 1) applyHash();
 
-window.OU = { v1StoryOpen: v1StoryOpen, v1StoryClose: v1StoryClose, v1IsDay: v1IsDay, applyHash: applyHash, hashOf: hashOf, resolveRef: resolveRef, shareView: shareView, ladder: ladder, ladderStart: ladderStart, ladderGo: ladderGo, ladderStop: ladderStop, objects: objects, byId: byId, sizeInfo: sizeInfo, skyInfo: skyInfo, sizeWhy: sizeWhy, tripPlace: tripPlace, routeStops: routeStops, compareMode: compareMode, comparePartner: comparePartner, compare: compare, renderCompare: renderCompare, renderRoute: renderRoute, constellationStars: constellationStars, photoRadius: photoRadius, searchBulk: searchBulk, bulk: { stars: bulkStars, sbdb: bulkSbdb, exo: bulkExo, sat: bulkSat, dso: bulkDso, gal: bulkGal }, bulkStarObject: bulkStarObject, bulkSbdbObject: bulkSbdbObject, bulkExoObject: bulkExoObject, bulkSatObject: bulkSatObject, bulkDsoObject: bulkDsoObject, bulkGalObject: bulkGalObject, deep: deep, deepStart: deepStart, deepStop: deepStop, deepSetLog: deepSetLog, deepSetX: deepSetX, DEEP_CH: DEEP_CH, DEEP_X: DEEP_X, MW_ORBIT: MW_ORBIT, scaleFactorAt: scaleFactorAt, earlyState: earlyState, horizonExitGyr: horizonExitGyr, ageAtZ: ageAtZ, futureScale: futureScale, msLife: msLife, starClock: starClock, curatedLife: curatedLife, poleStar: poleStar, sunAt: sunAt, deepXOfSlider: deepXOfSlider, deepSliderOfX: deepSliderOfX, deepShotName: deepShotName, deepHidden: deepHidden, camFrame: camFrame, camAngles: camAngles, get view() { return { camPos: camPos, fwd: fwd, right: right, up: up }; }, get simJd() { return simJd; }, set simJd(v) { simJd = v; }, openCompare: openCompare, bodyFrame: bodyFrame, surfVec: surfVec, discFrame: discFrame, spherePoly: spherePoly, deepList: deepList, MW: MW, STRUCT: STRUCT, cosmicAddress: cosmicAddress, galacticToEcl: galacticToEcl, cosmo: cosmo, COSMO: COSMO, lookAtDir: lookAtDir, openRoute: openRoute, closeRoute: closeRoute, route: route, fmtDuration: fmtDuration, cam: cam, opts: opts, flyTo: flyTo, select: select,
+window.OU = { settingsSync: settingsSync, presetNow: presetNow, PRESETS: PRESETS, OPT_DEFAULTS: OPT_DEFAULTS, optsSave: optsSave, v1StoryOpen: v1StoryOpen, v1StoryClose: v1StoryClose, v1IsDay: v1IsDay, applyHash: applyHash, hashOf: hashOf, resolveRef: resolveRef, shareView: shareView, ladder: ladder, ladderStart: ladderStart, ladderGo: ladderGo, ladderStop: ladderStop, objects: objects, byId: byId, sizeInfo: sizeInfo, skyInfo: skyInfo, sizeWhy: sizeWhy, tripPlace: tripPlace, routeStops: routeStops, compareMode: compareMode, comparePartner: comparePartner, compare: compare, renderCompare: renderCompare, renderRoute: renderRoute, constellationStars: constellationStars, photoRadius: photoRadius, findObjects: findObjects, queryForms: queryForms, akaShown: akaShown, foldName: foldName, tightName: tightName, bulk: { stars: bulkStars, sbdb: bulkSbdb, exo: bulkExo, sat: bulkSat, dso: bulkDso, gal: bulkGal }, bulkStarObject: bulkStarObject, bulkSbdbObject: bulkSbdbObject, bulkExoObject: bulkExoObject, bulkSatObject: bulkSatObject, bulkDsoObject: bulkDsoObject, bulkGalObject: bulkGalObject, deep: deep, deepStart: deepStart, deepStop: deepStop, deepSetLog: deepSetLog, deepSetX: deepSetX, DEEP_CH: DEEP_CH, DEEP_X: DEEP_X, MW_ORBIT: MW_ORBIT, scaleFactorAt: scaleFactorAt, earlyState: earlyState, horizonExitGyr: horizonExitGyr, ageAtZ: ageAtZ, futureScale: futureScale, msLife: msLife, starClock: starClock, curatedLife: curatedLife, poleStar: poleStar, sunAt: sunAt, deepXOfSlider: deepXOfSlider, deepSliderOfX: deepSliderOfX, deepShotName: deepShotName, deepHidden: deepHidden, camFrame: camFrame, camAngles: camAngles, get view() { return { camPos: camPos, fwd: fwd, right: right, up: up }; }, get simJd() { return simJd; }, set simJd(v) { simJd = v; }, openCompare: openCompare, bodyFrame: bodyFrame, surfVec: surfVec, discFrame: discFrame, spherePoly: spherePoly, deepList: deepList, MW: MW, STRUCT: STRUCT, cosmicAddress: cosmicAddress, galacticToEcl: galacticToEcl, cosmo: cosmo, COSMO: COSMO, lookAtDir: lookAtDir, openRoute: openRoute, closeRoute: closeRoute, route: route, fmtDuration: fmtDuration, cam: cam, opts: opts, flyTo: flyTo, select: select,
               /* render exactly one frame — useful when the tab is backgrounded
                  and requestAnimationFrame is throttled */
               step: function (dt, noDraw) { dt = dt || 0.016; if (deep.on) deepTick(dt); updatePositions(simJd); if (deep.on) deepWorld(); if (deep.on && !deep.takeover) deepCamera(dt); updateCamera(dt); if (!noDraw) { render(dt); if (deep.on) { deepOverlay(); deepHud(); } } },
