@@ -258,10 +258,44 @@ const PROBES = [
     desc:'Surveys almost the whole sky for the small dips in starlight that betray a transiting planet. It has turned up thousands of candidate worlds around bright nearby stars.',
     stats:{ 'Launched':'18 April 2018', 'Orbit':'Lunar-resonant, 13.7 days', 'Mission':'Transiting exoplanet survey' } },
   { id:'gaia', sizeM:10, sizeWhat:'10 m across its circular sunshield', name:'Gaia', type:'Space observatory (retired)', kind:'probe', cat:'telescopes',
+    /* Retirement: science observations ended 15 Jan 2025; two disposal burns (7 and 27 Mar 2025) moved it from L2 onto a heliocentric
+       orbit with a period slightly longer than a year, and it was switched off on 27 Mar 2025 with the names of about 1,500 team members
+       written into its memory (ESA; Gaia Collaboration, Brown et al. 2026, arXiv:2612.06191). ESA's tracking team expects Earth to pass it
+       again around 2039 at about 10 million km. ESA's farewell article (27 Mar 2025) says the retirement orbit was chosen to make a pass
+       within 10 million km of Earth unlikely for at least 100 years, and ESA's Gaia pages (iow_20250327, iow_20250929) and JPL's note on
+       -139479 say it returns about every 14 years at roughly 10 million km. ESOC's 100-year prediction has closer passes after
+       2039 (5.7 million km in 2054, 3.0 in 2067, 2.7 in 2088, and 9.8 and 9.3 in 2097); the ellipses drawn here put the first three
+       about 0.4-0.5 million km further out (6.1 million km on 28 Feb 2054, 3.4 on 18 Apr 2067 and 3.1 on 24 May 2088), so
+       positions decades ahead are a prediction, and the desc says so.
+       retireOrbits: osculating elements from JPL Horizons (target -139479: ESOC's final reconstruction to 28 Mar 2025 with a 100-year
+       prediction to 28 Mar 2125), one ellipse per stretch between Earth's passes (closest approaches in Horizons, hourly: 2039-09-12 10.1,
+       2054-03-03 5.7, 2067-05-12 3.0, 2088-05-28 2.7 million km, each switch at the nearest 5-day sample, 2039-09-11, 2054-03-01,
+       2067-05-12 and 2088-05-31; the 2097, 2114 and 2123 passes each have two nearby minima, and the 2077 and 2105 passes (18 and 23 million km) are
+       followed about seven months later by a shallow second minimum far out (51 and 58 million km): in each case the switch is
+       midway between the two), each a monthly element set chosen to fit its stretch (the first instead keeps the elements of 2026-12-01, so the drawn position in
+       late 2026 is almost exact), eased from one to the next over 30 days either side of the switch. Checked against Horizons daily: during
+       the 77-day ease-in from the L2 position (to 12 Jun 2025, while Earth's pull still bent the path) within about 0.37 million km
+       (the L2 model's own offset when it left) and 0.11 million km in distance from Earth; after it within 0.33 million km to 2039
+       and 0.76 million km to 2125. After 2125 the last ellipse is kept: ESOC's
+       prediction ends there. DR4 numbers: ESA press release, 2 Dec 2026; the exoplanet counts (≈9,600
+       candidates, ≈550 as good as confirmed) are from ESA's Cosmos story 'Gaia DR4: Exoplanets', 2 Dec 2026
+       (cosmos.esa.int/web/gaia/dr4-exoplanets). */
     scope:'Gaia', color:'#b8c4e8', mode:'l2halo', offsetAU:0.01, haloAU:0.0048, haloDays:180,
-    desc:'Measured the positions, distances and motions of nearly two billion stars, turning the Milky Way into a three-dimensional map. Most of the stellar distances in this app trace back to work like Gaia\'s. Retired in 2025.',
-    stats:{ 'Launched':'19 December 2013', 'Retired':'March 2025', 'Location':'Sun-Earth L2',
-            'Stars mapped':'≈1.8 billion' } },
+    retire:'2025-03-27', retireBlendDays:77, retireOrbits:[
+      { from:'2025-03-27', el:{ a:1.049604, e:0.025519, i:0.07863, L:19.404237, w:188.5084, O:100.5589, LD:33477.743 } },   /* elements of 2026-12-01 */
+      { from:'2039-09-11', el:{ a:1.048425, e:0.024952, i:0.07876, L:357.318493, w:184.6876, O:101.2633, LD:33534.2096 } },   /* elements of 2043-09-01 */
+      { from:'2054-03-01', el:{ a:1.054543, e:0.030152, i:0.07835, L:155.946811, w:194.7203, O:98.8556, LD:33242.8384 } },   /* elements of 2060-01-01 */
+      { from:'2067-05-12', el:{ a:1.069011, e:0.039394, i:0.08567, L:250.206729, w:219.332, O:85.7444, LD:32570.2333 } },   /* elements of 2070-03-01 */
+      { from:'2078-02-26', el:{ a:1.068929, e:0.039452, i:0.08566, L:247.097103, w:218.5865, O:86.5647, LD:32573.9911 } },   /* elements of 2083-04-01 */
+      { from:'2088-05-31', el:{ a:1.082313, e:0.048348, i:0.08988, L:60.757931, w:235.9623, O:79.3405, LD:31971.6472 } },   /* elements of 2091-03-01 */
+      { from:'2097-05-07', el:{ a:1.085965, e:0.051267, i:0.08967, L:217.76553, w:237.4602, O:79.0523, LD:31810.5076 } },   /* elements of 2099-01-01 */
+      { from:'2106-03-22', el:{ a:1.086004, e:0.051351, i:0.08948, L:219.601112, w:237.189, O:79.6096, LD:31808.7903 } },   /* elements of 2107-02-01 */
+      { from:'2114-07-08', el:{ a:1.083986, e:0.049635, i:0.08926, L:118.010165, w:236.8713, O:79.6991, LD:31897.6446 } },   /* elements of 2116-05-01 */
+      { from:'2123-05-02', el:{ a:1.086221, e:0.051472, i:0.08894, L:239.517405, w:237.4207, O:79.8124, LD:31799.2502 } } ],   /* elements of 2124-10-01 */
+    desc:'Measured the positions, distances and motions of nearly two billion stars, turning the Milky Way into a three-dimensional map. Most of the stellar distances in this app trace back to work like Gaia\'s. It stopped observing on 15 January 2025 and on 27 March 2025 was pushed away from its post near L2, a balance point 1.5 million km beyond Earth, into its own orbit around the Sun and switched off, with the names of about 1,500 people who worked on it written into its memory. It now trails Earth and drifts further behind every year, until Earth gains a whole lap on it and passes it: ESA expects that around 2039, at a safe distance of about 10 million km. Its path since it was switched off is ESA\'s prediction, least certain for the decades after 2039. Its fourth data release, on 2 December 2026, holds 1.5 trillion observations from its first 66 months; the final release is due no earlier than the end of 2030.',
+    stats:{ 'Launched':'19 December 2013', 'Observed':'25 July 2014 – 15 January 2025', 'Switched off':'27 March 2025',
+            'Now':'In its own orbit round the Sun, trailing Earth', 'Data release 4':'2 December 2026: 1.5 trillion observations of 2.8 billion stars and other objects; positions and motions for nearly 2 billion stars (ESA)',
+            'Exoplanet candidates (DR4)':'≈9,600, about 550 as good as confirmed (ESA)' } },
   { id:'spitzer', sizeM:4.5, sizeWhat:'about 4.5 m tall, 2.1 m across', name:'Spitzer Space Telescope', type:'Space observatory (retired)', kind:'probe', cat:'telescopes',
     scope:'Spitzer', color:'#e0a0c0', mode:'trailing', launch:'2003-08-25', driftDegYr:5.7,
     desc:'An infrared observatory that drifted slowly behind Earth in its own orbit around the Sun. It found the TRAPPIST-1 planets and Saturn\'s enormous outer ring. Switched off in 2020, it keeps falling further behind us.',
@@ -292,6 +326,25 @@ const PROBES = [
     mode:'atbody', parent:'mercury',
     desc:'The first spacecraft to orbit Mercury, mapping the whole planet and finding water ice in its permanently shadowed polar craters. It ran out of fuel and struck the surface on 30 April 2015.',
     stats:{ 'Launched':'3 August 2004', 'Orbit insertion':'18 March 2011', 'Mission ended':'30 April 2015', 'Status':'Impacted Mercury' } },
+  /* BepiColombo: ESA pages (factsheet; 'BepiColombo safely in Mercury orbit', 23 Nov 2026; 'Latest updates: BepiColombo's arrival at Mercury')
+     and JAXA/ISAS. Launch 20 Oct 2018 01:45:28 UTC, Ariane 5, Kourou; nine flybys (Earth 2020, Venus 2020 and 2021, Mercury six times
+     2021-2025); the April 2024 power fault in the transfer module moved arrival from Dec 2025 to Nov 2026. Orbit insertion began 21 Nov 2026
+     18:24 UTC at 635 km altitude; a software fault (attitude guidance and thruster control) stopped the burn at about 77% of the planned
+     speed change, leaving a 75-hour orbit instead of 58 hours; ESA says the sequence was adapted with no extra burns. Planned: MPO releases
+     Mio on the night of 9 Dec 2026 (CET), drops Mio's sunshield on 16 Dec, reaches 480 x 1,500 km (2.3 h) by March 2027; Mio 590 x 11,640 km
+     (9.3 h); science from April 2027. ESA, 4 Dec 2026: since 21 Nov the pair has been lowering itself step by step and reaches Mio's
+     science orbit by 9 Dec. The heights of the 75 h capture orbit are not published, and nor are those of the steps since, so the drawn
+     orbit is Mio's published one, the pair's from 9 Dec and Mio's for its mission (MPO goes lower on its own by March 2027): aKm 8,555 and
+     e 0.6458 are worked out from 590 x 11,640 km with Mercury's radius of 2,439.7 km, and Kepler (GM 22,031.9 km^3/s^2) gives 9.30 h. */
+  { id:'bepicolombo', sizeM:7.5, sizeWhat:'the Mercury Planetary Orbiter: a 7.5 m solar wing on a 2.4 × 2.2 × 1.7 m body', name:'BepiColombo', type:'Mercury orbiters (ESA and JAXA)', kind:'probe', color:'#c9b8f0',
+    aliases:['Bepi Colombo','MPO','Mercury Planetary Orbiter','Mio','MMO','Mercury Magnetospheric Orbiter'],
+    mode:'orbiter', parent:'mercury', aKm:8555, e:0.6458, periodDays:0.3877, inc:90, argPeri:0,
+    desc:'ESA and JAXA\'s double mission to Mercury: two orbiters launched together in 2018 that entered orbit around Mercury on 21 November 2026, after nine flybys of Earth, Venus and Mercury. It is the second mission to orbit the planet, after NASA\'s MESSENGER. A software fault cut the orbit-insertion burn short at about three quarters of its planned push, leaving the pair in a 75-hour orbit instead of 58 hours; ESA says the following burns make up for it with no extra ones. ESA\'s Mercury Planetary Orbiter (MPO) is due to release JAXA\'s Mio on the night of 9–10 December 2026; the two will then work from separate orbits, with science planned to start in April 2027.',
+    stats:{ 'Launched':'20 October 2018, Ariane 5', 'Entered Mercury orbit':'21 November 2026, into a 75-hour orbit',
+            'Since then':'Lowered step by step; due to reach Mio\'s 9.3-hour orbit by 9 December 2026 (ESA)',
+            'Next (planned)':'Mio released on the night of 9–10 December 2026; its sunshield dropped 16 December',
+            'Science orbits':'Mio 590 to 11,640 km above the surface, 9.3 h; MPO 480 to 1,500 km, 2.3 h, reached by March 2027 (planned)',
+            'Orbit drawn':'Mio\'s 9.3-hour orbit, for both', 'Science from':'April 2027 (planned)', 'Operators':'ESA and JAXA' } },
   { id:'perseverance', sizeM:3, sizeWhat:'rover 3 m long, 2.7 m wide, 2.2 m tall', name:'Perseverance', type:'Mars rover', kind:'probe', color:'#e0a080',
     mode:'atbody', parent:'mars',
     desc:'Exploring Jezero Crater, an ancient river delta, since 2021 and caching rock samples for a future return to Earth. It carried Ingenuity, the first aircraft to fly on another world.',
@@ -323,7 +376,16 @@ const PROBES = [
    really does shift behind you.                              */
 const STARS = [
   { id:'proxima', con:'Cen', rSun:0.154,   name:'Proxima Centauri', ra:14.4960, dec:-62.679, d:4.246, mag:11.13, spec:'M', note:'Nearest star to the Sun',
-    desc:'The closest star to the Sun, a dim red dwarf too faint to see without a telescope. It hosts Proxima b, a roughly Earth-sized planet in the habitable zone.' },
+    /* Gaia DR4 (Gaia Collaboration, Kervella et al. 2026, arXiv:2612.03619, A&A in press; archive table gaiadr4.nearest_stars_dynamics):
+       tangential velocity 23.821151 ± 0.000333 km/s (the broadcast said ±23 cm/s; every written source says ±33); radial velocity −22.285 km/s
+       (spectroscopic), and the archive's derivative_distance is −4.700757 au/yr; tentative wobble P = 5.8 ± 2.0 yr, 5.2 ± 3.9 Earth masses, compatible with Proxima c (ESA: Gaia
+       'cannot fully confirm' it). Proxima b (found 2016) and d are the two well-established planets (Kervella et al.
+       Sect. 5.2; ESA's DR4 stars story). d was reported as a candidate in 2022 (Faria et al., A&A 658, A115) and confirmed in 2025 with NIRPS
+       (Suárez Mascareño et al. 2025, A&A 700, A11, arXiv:2507.21751), so NASA's archive and catalog-exo.js date it 2025. c (proposed 2020,
+       Damasso et al.) is still a disputed candidate: NASA's archive lists it as a candidate, Artigau et al. 2022 traced its signal to a
+       systematic in the HARPS velocities, and the 2025 NIRPS study found no conclusive evidence. */
+    desc:'The closest star to the Sun, a dim red dwarf too faint to see without a telescope. It hosts Proxima b, a planet at least about as massive as Earth, in the habitable zone. Gaia\'s fourth data release (2026) gives its sideways speed, 23.8 km/s, to within 33 centimetres per second (about 1 km/h, a quarter of a normal walking pace) from four light years away, and shows a tentative wobble that could be Proxima c, a disputed third planet (two others, Proxima b and d, are well established).',
+    stats:{ 'Sideways speed (Gaia DR4)':'23.8212 km/s, to within ±0.33 m/s', 'Coming closer at':'22.3 km/s, ≈4.7 AU a year' } },
   { id:'alphacenA', con:'Cen', rSun:1.22, name:'Alpha Centauri A', ra:14.6600, dec:-60.834, d:4.365, mag:-0.01, spec:'G', note:'Sun-like',
     desc:'A near twin of our own Sun and the brightest member of the closest star system. With its companion B it forms a tight binary orbiting every 80 years.' },
   { id:'alphacenB', con:'Cen', rSun:0.86, name:'Alpha Centauri B', ra:14.6601, dec:-60.838, d:4.365, mag:1.33, spec:'K',
@@ -417,7 +479,42 @@ const STARS = [
   { id:'betapic', rSun:1.54, sizeNote:'computed from its measured angular diameter and its distance', con:'Pic', name:'Beta Pictoris', ra:5.7880, dec:-51.067, d:63.4, mag:3.86, spec:'A', note:'Young debris disc',
     desc:'Only 23 million years old and encircled by a vast disc of dust and gas — a planetary system caught in the act of forming.' },
   { id:'hr8799', rSun:1.44, con:'Peg', name:'HR 8799', ra:23.1262, dec:21.134, d:133, mag:5.96, spec:'A', note:'Directly imaged planets',
-    desc:'The first star whose planets were photographed directly rather than inferred — four giants, all visibly orbiting.' }
+    desc:'The first star whose planets were photographed directly rather than inferred — four giants, all visibly orbiting.' },
+  /* Gliese 1245: Gaia DR4 nearest-stars paper (Kervella et al. 2026, arXiv:2612.03619): hierarchical triple, A and C a 17-year pair (Table 3:
+     16.875 ± 0.025 yr; the authors' Fig. 11 and Zenodo table: 17.052 ± 0.037 yr), B round the pair in ≈342 yr (period from the literature);
+     system parallax 214.702 ± 0.008 mas → 15.19 ly; dynamical masses A 0.1190 ± 0.0021, C 0.0812 ± 0.0021 Suns; B photometric 0.113 (Gaia
+     archive gaiadr4.nearest_stars_dynamics, after Mann et al. 2015). Position: barycentre (authors' Zenodo table). mag: V of A with the
+     unresolved C, 13.41 ± 0.03 (Weis 1996, as listed by Benedict et al. 2016, AJ 152, 141, Tables 2 and 10; Harrington & Dahn 1980 and
+     CNS3 also give 13.41). B (V 14.01) is left out, as 61 Cyg B is for 61 Cygni. A alone ≈ 13.46 and C ≈ 16.75 (RECONS; from 13.41 and
+     the HST ΔV of 3.29, Henry et al. 1999). Not SIMBAD's 13.13 for G 208-44: that is UCAC4's copy of an APASS value (quality D) on an
+     image UCAC4 flags as blended, so it mixes in light from B. rSun: A's radius in the same Gaia table (from its absolute G magnitude via the Pecaut & Mamajek 2013 tables, ±3%).
+     A = V1581 Cyg (flare star, AAVSO VSX). The paper's Tables 2-3 and the Zenodo table label the stars by position: their A is
+     GJ 1245 B and their B is GJ 1245 A (Fig. 11's panel titles say so); the masses above use the real names. Wikipedia's article had
+     the two swapped in December 2026, so don't 'correct' this to match it. */
+  { id:'gj1245', con:'Cyg', rSun:0.164, sizeNote:'estimated for star A from its brightness and distance (Gaia DR4 nearest-stars table)', name:'Gliese 1245', ra:19.89871, dec:44.4123, d:15.19, mag:13.41, spec:'M', note:'Triple red dwarf',
+    aliases:['GJ 1245', 'Gl 1245', 'GJ 1245 A', 'GJ 1245 B', 'GJ 1245 C', 'G 208-44', 'G 208-45', 'V1581 Cygni', 'V1581 Cyg', 'LHS 3494', 'LHS 3495'],
+    desc:'Three small red dwarfs about 15 light years away in Cygnus. Two of them, A and C, circle each other every 17 years, and the third, B, goes round the pair over a few centuries. From the pair\'s orbit, Gaia\'s fourth data release (2026) weighs A at 0.119 Suns and C at 0.081 Suns; C is close to the smallest mass a star can have and still shine by fusing hydrogen. A is also a flare star, V1581 Cygni.',
+    stats:{ 'Stars':'Three red dwarfs: A, B and C', 'Masses (Gaia DR4)':'A 0.119 and C 0.081 Suns, from their orbit', 'Star B':'≈0.11 Suns, from its brightness',
+            'Inner orbit':'A and C, about 17 years', 'Distance':'15.19 light years (worked out from its Gaia DR4 parallax)' } },
+  /* PDS 70: Ségransan et al. 2026 (Gaia DR4, arXiv:2612.06171, accepted A&A) and ESA's DR4 exoplanet story: K7 weak-line T Tauri star, 5.4 ± 1.0 Myr,
+     113.2 pc (→ 369 ly; ESA 370). mag: V from SIMBAD (CD-40 8434). rSun: Gaia DR3 FLAME estimate 1.16 (GSP-Phot 1.21).
+     Age, disputed: 5.4 ± 1.0 Myr is Müller et al. 2018's MIST isochrone fit (A&A 617, L2), used by Ségransan et al. and ESA ('only 5 million
+     years old'); also 5.8 ± 0.3 (Donati et al. 2024, MNRAS 535, 3363), 8 (Pecaut & Mamajek 2016) and 8 ± 1 (Wang et al. 2021, AJ 161, 148;
+     the NASA archive's default). Its group is older: Upper Centaurus-Lupus 16 ± 2 Myr (Pecaut & Mamajek 2016); Sco-Cen component T, 15 ± 3
+     Myr from motions (Žerjal et al. 2023, MNRAS 519, 3992); the nu Cen cluster 15.7 Myr with PARSEC models, 9.5-14.6 with BHAC15
+     (Ratzenböck et al. 2023); ≈12-16 Myr from motions (Arunima, Ireland & Krumholz 2026, arXiv:2610.25987, a preprint submitted to MNRAS).
+     Wahhaj et al. 2024 (A&A 687, A257) argue the young age fits the group's spread of ages. PDS 70 d: 'A third, inner point-like source at
+     ∼13 au, the candidate PDS 70 d, remains debated as a protoplanet or a disk feature' (Ségransan et al. 2026). */
+  { id:'pds70', con:'Cen', rSun:1.16, sizeNote:'a Gaia estimate from its brightness, colour and distance', name:'PDS 70', ra:14.13615, dec:-41.3979, d:369, mag:12.18, spec:'K', note:'Planets still forming',
+    aliases:['V1032 Cen', 'CD-40 8434'],
+    desc:'A young orange star, still surrounded by the disc of gas and dust its planets are forming from. Its age is disputed: models of the star give about 5 to 8 million years, but the group of young stars it belongs to points to about 15 million. Two young giant planets, PDS 70 b and c, have been photographed directly in a gap in that disc; in 2026 Gaia found another, PDS 70 e, much closer in, from the star\'s wobble. A spot seen in images about 13 AU from the star, called PDS 70 d, may be another forming planet or just a feature of the disc; astronomers still debate it.' },
+  /* HD 224810 = Gaia-14 (host of Gaia-14 b): Ségransan et al. 2026 (arXiv:2612.06171): solar-type primary 0.987 Suns with an M dwarf of
+     0.335 Suns, P = 34.5442 d; parallax 11.140 mas → 89.8 pc → 293 ly (no zero-point correction). mag, spectral type: SIMBAD (V 8.97, G3/5V).
+     rSun: Gaia DR3 FLAME estimate 1.34 (GSP-Phot 1.35). */
+  { id:'hd224810', con:'Cet', rSun:1.34, sizeNote:'a Gaia estimate from its brightness, colour and distance', name:'HD 224810', ra:0.01466, dec:-12.8290, d:293, mag:8.97, spec:'G', note:'Sun-like star with a red-dwarf partner',
+    aliases:['Gaia-14', 'HIP 72'],
+    desc:'A Sun-like star with a small red dwarf going round it every 34.5 days. In 2026 Gaia found something much heavier than Jupiter circling both of them: Gaia-14 b.',
+    stats:{ 'Distance':'≈293 light years (worked out from its Gaia DR4 parallax)' } }
 ];
 
 /* ---------------- Exotic objects ---------------- */
@@ -593,7 +690,8 @@ const BELTS = {
   asteroid: { id:'asteroidbelt', name:'Asteroid Belt', count: 2200, rMin: 2.06, rMax: 3.28, span:[2.1, 3.3], incSigma: 7,
               color:'#b9a98f', maxCamAU: 260,
               desc:'Between Mars and Jupiter lie millions of rocky leftovers that Jupiter\'s gravity never let form into a planet. Their combined mass is less than 4% of the Moon\'s.',
-              stats:{ 'Range':'2.1 - 3.3 AU', 'Known objects':'over 1.3 million', 'Largest':'Ceres, 946 km', 'Total mass':'≈ 3% of the Moon' } },
+              stats:{ 'Range':'2.1 - 3.3 AU', 'Known objects':'over 1.3 million', 'Largest':'Ceres, 946 km', 'Total mass':'≈ 3% of the Moon',
+                      'Seen by Gaia (DR4, 2026)':'434,237 asteroids across the solar system, most of them in this belt; 718 of these may have moons (candidates)' } },
   kuiper:   { id:'kuiperbelt', name:'Kuiper Belt', count: 2600, rMin: 30, rMax: 50, span:[30, 50], incSigma: 10,
               color:'#8fa3c4', maxCamAU: 4000,
               desc:'A vast ring of icy bodies beyond Neptune — the source of most short-period comets, and home to Pluto, Haumea, Makemake and hundreds of thousands of smaller worlds.',
@@ -644,6 +742,7 @@ const EVENTS = {
   '02-18': [{ y:1930, t:'Clyde Tombaugh discovers Pluto at Lowell Observatory.' }],
   '03-02': [{ y:1972, t:'Pioneer 10 launches — the first spacecraft sent to the outer solar system.' }],
   '03-13': [{ y:1781, t:'William Herschel discovers Uranus, doubling the known size of the solar system.' }],
+  '03-27': [{ y:2025, t:'ESA switches off the Gaia space telescope after sending it into its own orbit around the Sun.' }],
   '04-06': [{ y:1973, t:'Pioneer 11 launches toward Jupiter and Saturn.' }],
   '04-12': [{ y:1961, t:'Yuri Gagarin becomes the first human in space.' }],
   '04-24': [{ y:1990, t:'The Hubble Space Telescope is launched into orbit.' }],
@@ -663,6 +762,8 @@ const EVENTS = {
   '11-05': [{ y:2018, t:'Voyager 2 crosses into interstellar space.' }],
   '11-13': [{ y:1971, t:'Mariner 9 becomes the first spacecraft to orbit another planet.' }],
   '11-18': [{ y:2026, t:'Voyager 1 becomes the first spacecraft one light day from Earth: a radio signal now takes a full day to reach it.' }],
+  '11-21': [{ y:2026, t:'BepiColombo, the joint ESA and JAXA mission, enters orbit around Mercury.' }],
+  '12-02': [{ y:2026, t:'Gaia\'s fourth data release adds 23 dormant black holes, among them Gaia BH21, about 650 light years away and the nearest then known, and Gaia BH15, about 37 Suns, probably the heaviest stellar-mass black hole known in the Milky Way.' }],
   '12-07': [{ y:1995, t:'Galileo arrives at Jupiter and drops a probe into its atmosphere.' }],
   '12-18': [{ y:1995, t:'Hubble begins a ten-day exposure of one empty patch of sky — the Hubble Deep Field.' }],
   '12-25': [{ y:2021, t:'The James Webb Space Telescope launches.' }]
@@ -675,9 +776,17 @@ const EVENTS = {
    Each orbits its host star's real 3D position, so flying to one
    takes you to an actual system, not a decoration.               */
 const EXOPLANETS = [
-  { id:'proximab', name:'Proxima b', host:'proxima', a:0.04857, period:11.186, rE:1.10, color:'#7d96b8',
-    desc:'The closest exoplanet to Earth, orbiting the nearest star. It sits in the temperate zone, though its star lashes it with flares.',
-    stats:{ 'Discovered':'2016', 'Mass':'≥1.07 × Earth', 'Year':'11.2 days', 'Type':'Rocky, temperate zone' } },
+  /* Proxima b has no measured radius: it does not transit (Spitzer, Jenkins et al. 2019, arXiv:1905.01336; TESS, Gilbert et al. 2021,
+     arXiv:2110.10702). rE 1.02 is the NASA Exoplanet Archive's calculated value (pscomppars pl_rade, flagged Calculated Value: the Chen &
+     Kipping 2017 mass-radius relation applied to m sin i = 1.055 ± 0.055 Earth masses, Suárez Mascareño et al. 2025, A&A 700, A11, NASA's
+     default; Faria et al. 2022 had 1.07 ± 0.06). The old 1.10 matched the climate-model convention of 1.4 Earth masses at Earth's density,
+     7160 km (Turbet et al. 2016, A&A 596, A112; Boutle et al. 2017, A&A 601, A120). With the coplanar true mass of 1.44 ± 0.21 (Suárez
+     Mascareño et al. 2025) the same rule gives ≈1.12 (worked out here). Proxima d orbits the same star at 0.029 AU, so b is not 'the'
+     closest exoplanet. */
+  { id:'proximab', name:'Proxima b', host:'proxima', a:0.04857, period:11.186, rE:1.02, color:'#7d96b8',
+    sizeNote:'estimated by NASA from its minimum mass, not measured: it never passes in front of its star as seen from Earth (it may be a little larger)',
+    desc:'One of the two closest known exoplanets: it and its lighter inner neighbour, Proxima d, orbit the nearest star to the Sun. It sits in the temperate zone, though its star lashes it with flares.',
+    stats:{ 'Discovered':'2016', 'Mass':'≥1.06 × Earth', 'Radius':'≈1.02 × Earth (estimated from its mass; not measured)', 'Year':'11.2 days', 'Type':'Probably rocky (only its minimum mass is known), temperate zone' } },
   { id:'trappist1b', name:'TRAPPIST-1 b', host:'trappist1', a:0.01154, period:1.511, rE:1.12, color:'#d2703f',
     desc:'The innermost of the seven, scorched and almost certainly airless.',
     stats:{ 'Year':'1.5 days', 'Radius':'1.12 × Earth' } },
@@ -737,7 +846,32 @@ const EXOPLANETS = [
     stats:{ 'Year':'≈23 years', 'Age':'≈23 million years', 'Notable':'Directly imaged' } },
   { id:'hr8799e', name:'HR 8799 e', host:'hr8799', a:16.4, period:16400, rE:13.0, color:'#d07a4a',
     desc:'The innermost of four giant planets that were photographed directly — the first family portrait of another solar system.',
-    stats:{ 'Year':'≈45 years', 'Type':'Directly imaged giant', 'Siblings':'HR 8799 b, c, d' } }
+    stats:{ 'Year':'≈45 years', 'Type':'Directly imaged giant', 'Siblings':'HR 8799 b, c, d' } },
+  /* PDS 70 b and c: directly imaged (2018, 2019); orbit radii 20.8 and 34.1 au and the masses as adopted by Ségransan et al. 2026 (b 1.4 +2.1/−1.0,
+     c 6.5 +4.4/−3.8 Jupiter masses, dynamical, Trevascus et al. 2025; NASA's archive lists 3.2 and 7.5), so the panel gives ranges. Periods
+     ≈3.5e4 and ≈7.4e4 days (paper). Radii: not measured directly; fits of atmosphere models to their infrared light give effective radii
+     of 1.8–2.2 (b) and 1.7–2.3 (c) Jupiter radii (Wang et al. 2021, AJ 161, 148; NASA's default 1.96 and 1.98; other fits differ), so
+     rE 22.4 (2 Jupiter radii) is drawn and labelled as a model estimate. b: ESO eso1821 calls it 'the first confirmed image of a planet
+     caught in the act of forming'. PDS 70 e: Ségransan et al. 2026, Table 9: 9.2 +1.4/−1.1 Jupiter masses, P = 865 ± 26 d, a = 1.76 ± 0.04 au;
+     called confirmed there (two Gaia pipelines; archival HARPS spectra exclude a similar-brightness companion star); not yet independently
+     confirmed or in NASA's archive. */
+  { id:'pds70b', name:'PDS 70 b', host:'pds70', a:20.8, period:35000, color:'#c58466',
+    rE:22.4, sizeNote:'estimated by fitting atmosphere models to its infrared light (Wang et al. 2021: 1.8 to 2.2 times Jupiter; other fits differ), not measured directly',
+    desc:'In 2018 it became the first confirmed planet photographed while still forming: a young giant still glowing from its own birth and still gathering gas from the disc around its star.',
+    stats:{ 'Orbit radius':'≈20.8 AU', 'Radius':'≈2 × Jupiter (estimated from atmosphere models)', 'Mass':'≈0.4–3.5 Jupiter masses (uncertain)', 'Year':'≈96 years', 'Discovered':'2018, imaged directly' } },
+  { id:'pds70c', name:'PDS 70 c', host:'pds70', a:34.1, period:74000, color:'#c99a74',
+    rE:22.4, sizeNote:'estimated by fitting atmosphere models to its infrared light (Wang et al. 2021: 1.7 to 2.3 times Jupiter; other fits differ), not measured directly',
+    desc:'The outer of the two giant planets photographed in PDS 70\'s disc, found in 2019. It has a disc of its own around it, where moons could be forming.',
+    stats:{ 'Orbit radius':'≈34.1 AU', 'Radius':'≈2 × Jupiter (estimated from atmosphere models)', 'Mass':'≈3–11 Jupiter masses (uncertain)', 'Year':'≈200 years', 'Discovered':'2019, imaged directly' } },
+  { id:'pds70e', name:'PDS 70 e', host:'pds70', a:1.76, period:865, color:'#b4785a',
+    desc:'Found in Gaia\'s fourth data release (2026) from the tiny wobble it gives its star: a giant of about nine Jupiter masses, far closer in than its two photographed siblings. The Gaia team counts it as confirmed, since old spectra rule out a second star of similar brightness; as of December 2026 no one else had confirmed it.',
+    stats:{ 'Orbit radius':'1.76 AU', 'Mass':'≈9.2 Jupiter masses', 'Year':'865 days (2.4 years)', 'Discovered':'2026, Gaia DR4, from the star\'s wobble', 'Status':'Confirmed by the Gaia team; independent checks awaited (December 2026)' } },
+  /* Gaia-14 b: Ségransan et al. 2026 (arXiv:2612.06171), Table 10: 0.0194 +0.0038/−0.0023 Suns ≈ 20 Jupiter masses, P = 1344 +67/−42 d, e = 0.42,
+     mutual inclination with the binary 5.1 +3.3/−2.5 deg. The paper names it and calls it confirmed (abstract: 'likely'); ESA's press release says
+     'possible exoplanet'. a = 2.6 au is worked out here from the period and the total mass (Kepler), not published. */
+  { id:'gaia14b', name:'Gaia-14 b', host:'hd224810', a:2.6, period:1344, color:'#bca07c',
+    desc:'A world with two suns, like Tatooine in Star Wars: it circles both stars of the HD 224810 pair every 3.7 years, its orbit nearly lined up with theirs. The Gaia team counts it as a confirmed planet, but at about 20 times Jupiter\'s mass it is above the 13-Jupiter-mass limit the IAU uses for planets, so many astronomers would call it a brown dwarf, an object too heavy to be a planet but too light to shine by fusing hydrogen as stars do; ESA\'s press release calls it a possible exoplanet.',
+    stats:{ 'Distance':'≈293 light years (worked out from the Gaia DR4 parallax)', 'Mass':'≈20 Jupiter masses', 'Year':'1,344 days (3.7 years)', 'Orbit radius':'≈2.6 AU (worked out from its period and the two stars\' masses)', 'Orbits':'Both stars of a 34.5-day pair', 'Discovered':'2026, Gaia DR4', 'Status':'Confirmed by the Gaia team; ESA calls it a possible exoplanet, and it may be a brown dwarf' } }
 ];
 
 /* ---------------- Deep sky ----------------
@@ -748,18 +882,21 @@ const EXOPLANETS = [
         globular | open                                        */
 const DEEP_SKY = [
   /* --- Galaxies --- */
+/* Gaia DR4 for the LMC, SMC, M31 and M33: Gaia Collaboration, Jiménez-Arranz et al. 2026, 'From the Magellanic Clouds to M31 and M33' (A&A, arXiv:2612.04025): clean member samples LMC 14,013,185, SMC 2,356,728, M31 52,190, M33 28,236; LMC disc inclination 28.5 (+5.7/−2.8) deg from proper motions plus line-of-sight velocities (uncertainties systematic, from modelling choices; a DR4 proper-motion-only fit gives 34.2 deg, DR3 34.08), changing with radius (≈15° at ≈1 kpc to ≈33° in the outer disc; the paper calls this consistent with a warped disc); SMC expanding at ≈50 μas/yr per degree, ≈14 km/s per kpc, confirming earlier HST and Gaia DR2 results; disc rotation in M31 and M33 confirms the DR2 detection (from many stars averaged: single-star errors are too large to map; the samples are likely members, with up to ≈15% and ≈18% Milky Way foreground). The LMC's parallax-based 3D shape is from ESA's DR4 story (its paper, Recio-Blanco et al., is cited as in prep. in arXiv:2612.04025 and was not on arXiv on 5 Dec 2026; ESA's DR4 papers page marks it available through an ESA SharePoint folder, not read here). ESA's press release (2 Dec 2026), note 4, says the disc's 3D shape was first mapped earlier in 2026 from Gaia DR3 data on millions of stars, and that DR4 gives the first direct 3D map from parallaxes. ESA names no paper; the DR3 map is probably Oden et al. 2026, ApJ 1003, 9 (online 11 May 2026; arXiv:2512.04200; ≈2.3 million Gaia DR3 red-clump stars), our inference. ESA's 'first mapped' is too strong: Choi et al. 2018, ApJ 866, 90 had already mapped the disc in 3D from ≈2.2 million SMASH red-clump stars and found it warped and twisted. The app repeats only ESA's narrower claim (first direct map from parallaxes), attributed to ESA. */
   { id:'m31', name:'Andromeda Galaxy', aliases:['M31', 'NGC 224', 'Andromeda'], sub:'spiral', cat:'galaxies', ra:0.71232, dec:41.2691, d:2537000, size:152000, color:'#cfd8f2', tilt:0.6, flat:0.34,
     desc:'The nearest large galaxy and the most distant thing most people can see with the naked eye. It holds about a trillion stars and is heading toward us at 110 km/s. It makes its first close pass in about 5 billion years; the two galaxies will probably, but not certainly, merge a few billion years after that.',
-    stats:{ 'Type':'Barred spiral (SA(s)b)', 'Distance':'2.54 million ly', 'Diameter':'≈152,000 ly', 'Stars':'≈1 trillion', 'Apparent size':'3° — six full Moons' } },
+    stats:{ 'Type':'Barred spiral (SA(s)b)', 'Distance':'2.54 million ly', 'Diameter':'≈152,000 ly', 'Stars':'≈1 trillion', 'Apparent size':'3° — six full Moons',
+            'Gaia DR4 (2026)':'52,190 likely member stars measured; their average motions confirm the disc\'s rotation' } },
   { id:'m33', name:'Triangulum Galaxy', sub:'spiral', cat:'galaxies', ra:1.5641, dec:30.660, d:2730000, size:60000, color:'#c8d4ee', tilt:-0.4, flat:0.6,
     desc:'The third-largest galaxy in our Local Group and a challenging naked-eye target under very dark skies.',
-    stats:{ 'Type':'Spiral (SA(s)cd)', 'Distance':'2.73 million ly', 'Diameter':'≈60,000 ly' } },
+    stats:{ 'Type':'Spiral (SA(s)cd)', 'Distance':'2.73 million ly', 'Diameter':'≈60,000 ly', 'Gaia DR4 (2026)':'28,236 likely member stars measured; their average motions confirm the disc\'s rotation' } },
   { id:'lmc', name:'Large Magellanic Cloud', sub:'galaxy', cat:'galaxies', ra:5.3928, dec:-69.756, d:163000, size:32200, color:'#dfe4f5', tilt:0.3, flat:0.75,
-    desc:'A satellite galaxy of the Milky Way, visible to the naked eye from the southern hemisphere. It hosted SN 1987A, the closest observed supernova in four centuries.',
-    stats:{ 'Type':'Irregular / barred dwarf', 'Distance':'163,000 ly', 'Diameter':'≈32,000 ly' } },
+    desc:'A satellite galaxy of the Milky Way, visible to the naked eye from the southern hemisphere. It hosted SN 1987A, the closest observed supernova in four centuries. Gaia\'s fourth data release (2026) follows the motions of 14 million of its stars. ESA says it also gives the first map of the galaxy\'s 3D shape built directly from parallaxes, Gaia\'s geometric distance measurements, showing a warped and twisted outer disc. As of December 2026, the paper behind this map had not yet been published in a journal.',
+    stats:{ 'Type':'Irregular / barred dwarf', 'Distance':'163,000 ly', 'Diameter':'≈32,000 ly', 'Gaia DR4 (2026)':'14 million likely member stars measured',
+            'Disc tilt (Gaia DR4)':'≈28.5° from face-on, from the motions of its stars; it changes with distance from the centre, consistent with a warp' } },
   { id:'smc', name:'Small Magellanic Cloud', sub:'galaxy', cat:'galaxies', ra:0.8764, dec:-72.829, d:200000, size:18900, color:'#dbe1f2', tilt:1.1, flat:0.62,
-    desc:'The smaller companion to the LMC, being slowly torn apart by the Milky Way\'s gravity.',
-    stats:{ 'Type':'Dwarf irregular', 'Distance':'200,000 ly', 'Diameter':'≈19,000 ly' } },
+    desc:'The smaller companion to the LMC. Gaia\'s fourth data release (2026) maps in more detail an expansion already measured with Hubble and earlier Gaia data: its stars are moving outwards from its centre, faster the farther out they are, by about 14 km/s for every kiloparsec (3,260 light years). The suggested causes are the pull of the LMC and a past burst of star formation.',
+    stats:{ 'Type':'Dwarf irregular', 'Distance':'200,000 ly', 'Diameter':'≈19,000 ly', 'Gaia DR4 (2026)':'2.4 million likely member stars measured; expanding' } },
   { id:'sgrdsph', name:'Sgr dSph', sub:'galaxy', cat:'galaxies', ra:18.9000, dec:-30.500, d:65000, size:10000, color:'#c6c2dd', tilt:0.2, flat:0.55,
     desc:'A dwarf galaxy caught mid-swallow — the Milky Way is pulling it apart and strands of its stars now wrap right around our sky.',
     stats:{ 'Type':'Dwarf elliptical', 'Distance':'65,000 ly', 'Status':'Merging with the Milky Way' } },
@@ -1223,15 +1360,22 @@ const REMNANTS = [
     stats:{ 'Type':'Stellar-mass black hole', 'Mass':'≈21 Suns', 'Horizon':'≈125 km across',
             'Distance':'≈7,200 light years', 'Companion':'Blue supergiant HDE 226868',
             'Settled':'Hawking conceded the bet in 1990' } },
-  { id:'gaiabh1', name:'Gaia BH1', sub:'stellarbh', ra:17.4781, dec:-0.5794, d:1560,
-    mass:9.62, color:'#ffb45e',
-    desc:'The closest black hole known, found in 2022 not by its X-rays but by watching a perfectly ordinary Sun-like star orbit something invisible.',
-    stats:{ 'Type':'Stellar-mass black hole', 'Mass':'≈9.6 Suns', 'Horizon':'≈57 km across',
-            'Distance':'≈1,560 light years', 'Found':'2022, by stellar motion',
-            'Note':'Nearest known black hole' } },
+  /* Gaia BH1: published masses that disagree by more than their error bars: El-Badry et al. 2023 (MNRAS 518, 1057,
+     arXiv:2209.06833) 9.62 ± 0.18 Suns; Chakrabarti et al. 2023 (AJ 166, 6, arXiv:2210.05003) 11.39 +1.51/−1.31 from their own
+     RVs alone and 9.32 +0.22/−0.21 from a joint fit with El-Badry's data; Nagarajan et al. 2024 (PASP 136, 014202, arXiv:2312.05313,
+     ESPRESSO RVs + Gaia DR3 inclination) 9.27 ± 0.10; Gaia DR4 (Gaia Collaboration, Mazeh et al. 2026, arXiv:2612.04279, Table 1,
+     improved orbit using the Nagarajan RVs) 8.69 ± 0.20. mass = 9.27 sets the drawn horizon. Distance: 1/parallax, DR4 2.114 mas
+     → 1,543 ly (El-Badry 2023: 480 pc). Nearest known until December 2026: Gaia BH27 (≈422 ly, preprint), BH21 (≈650 ly) and BH26
+     (≈963 ly) are nearer. Position: Gaia DR4 (4373465352415301632). */
+  { id:'gaiabh1', name:'Gaia BH1', sub:'stellarbh', dormant:true, ra:17.47808, dec:-0.5811, d:1540,
+    mass:9.27, color:'#aab6ff', aliases:['Gaia DR3 4373465352415301632','Gaia DR4 4373465352415301632'], sizeMassNote:'published values range from 8.7 to 9.6',
+    desc:'Found in 2022 not by its X-rays but by watching a perfectly ordinary Sun-like star orbit something invisible. It was the closest black hole known until December 2026, when three nearer ones turned up: Gaia BH21 and BH26 in Gaia\'s fourth data release, and Gaia BH27 in a preprint posted the next day.',
+    stats:{ 'Type':'Dormant stellar-mass black hole', 'Mass':'≈8.7–9.6 Suns (published values differ, from 9.6 in 2023 to 8.7 from Gaia DR4 in 2026)',
+            'Horizon':'≈51–57 km across (worked out from the mass)', 'Distance':'≈1,540 light years (from its Gaia parallax)', 'Companion':'Sun-like star, 185-day orbit',
+            'Constellation':'Ophiuchus', 'Found':'2022, by stellar motion', 'Note':'Nearest known black hole from 2022 until December 2026; now fourth, counting a preprint' } },
   { id:'a0620', name:'A0620-00', sub:'stellarbh', ra:6.3790, dec:-0.3458, d:3500,
     mass:6.6, color:'#ffb45e',
-    desc:'A quiet black hole in a binary that flared brightly in 1975 and has been dormant since, feeding slowly off its small companion star.',
+    desc:'A black hole in a binary that flared brightly in 1975 and has been quiet since, still feeding slowly off its small companion star.',
     stats:{ 'Type':'X-ray binary black hole', 'Mass':'≈6.6 Suns',
             'Distance':'≈3,500 light years', 'Last outburst':'1975' } },
   { id:'v404cyg', name:'V404 Cygni', sub:'stellarbh', ra:20.4011, dec:33.8672, d:7800,
@@ -1245,18 +1389,136 @@ const REMNANTS = [
     stats:{ 'Type':'Microquasar', 'Mass':'≈12.4 Suns', 'Distance':'≈36,000 light years',
             'Jets':'Apparently superluminal', 'In outburst since':'1992' } },
   /* more stellar-mass black holes (2026-10-29): masses and distances from the papers in the research notes */
-/* Gaia BH2: El-Badry et al. 2023, MNRAS 521, 4323 (arXiv:2302.07880): 8.9 ± 0.3 Suns (abstract; 8.94 ± 0.34 in the paper's table), 1.16 kpc (→ 3,780 ly, computed), P = 1277 d, e = 0.52, ~1-Sun low-luminosity red giant; X-ray and radio non-detections near periastron. Position: SIMBAD (Gaia DR3 5870569352746779008), checked. */
-  { id:'gaiabh2', name:'Gaia BH2', sub:'stellarbh', ra:13.83799, dec:-59.2390, d:3780,
-    mass:8.94, color:'#ffb45e', aliases:['Gaia DR3 5870569352746779008'],
-    desc:'The second black hole found by Gaia, announced in 2023, from the wobble of the star going round it. That star is a red giant on a wide, stretched orbit that takes about three and a half years. Very little gas reaches the black hole: searches for X-rays and radio waves from it found nothing.',
-    stats:{ 'Type':'Stellar-mass black hole', 'Mass':'≈8.9 Suns', 'Distance':'≈3,800 light years',
-            'Companion':'Red giant, 3.5-year orbit', 'Found':'2023, by stellar motion' } },
-  /* Gaia BH3: Gaia Collaboration, Panuzzo et al. 2024, A&A 686, L2 (arXiv:2404.10486): 32.70 ± 0.82 Suns, 590 pc (→ 1,924 ly, computed), P = 11.6 yr, old very metal-poor halo giant, found in pre-release (DR4 validation) astrometry; "more massive than any other Galactic stellar-origin BH known thus far". Position: SIMBAD (Gaia DR3 4318465066420528000 = LS II +14 13), checked. */
-  { id:'gaiabh3', name:'Gaia BH3', sub:'stellarbh', ra:19.65520, dec:14.9317, d:1920,
-    mass:32.7, color:'#ffb45e', aliases:['Gaia DR3 4318465066420528000','LS II +14 13'],
-    desc:'The heaviest stellar-mass black hole known in the Milky Way, about 33 Suns, spotted in 2024 in early Gaia data before the full release. Its companion is an old giant star, poor in heavy elements, from the galaxy\'s halo. Black holes this heavy had been seen in gravitational waves from distant galaxies, but never in ours.',
-    stats:{ 'Type':'Stellar-mass black hole', 'Mass':'≈32.7 Suns', 'Distance':'≈1,900 light years',
-            'Companion':'Old metal-poor giant, 11.6-year orbit', 'Found':'2024, by stellar motion' } },
+/* Gaia BH2: first flagged as a black-hole candidate by Tanikawa et al. (arXiv:2209.05632, 12 Sep 2022; > 5.68 Suns at 99%); confirmed by El-Badry et al. 2023, MNRAS 521, 4323 (arXiv:2302.07880): 8.9 ± 0.3 Suns (abstract; 8.94 ± 0.34 in the paper's table; Gaia DR4 2026: 8.89 ± 0.15), 1.16 kpc (Gaia DR4 parallax 0.848 mas → 3,846 ly, computed, shown), P = 1277 d, e = 0.52, ~1-Sun low-luminosity red giant; X-ray and radio non-detections near periastron. Position: SIMBAD (Gaia DR3 5870569352746779008), checked. */
+  { id:'gaiabh2', name:'Gaia BH2', sub:'stellarbh', dormant:true, ra:13.83799, dec:-59.2390, d:3850,
+    mass:8.94, color:'#aab6ff', aliases:['Gaia DR3 5870569352746779008','Gaia DR4 5870569352746779008'],
+    desc:'The second black hole found by Gaia: flagged as a candidate in 2022 and confirmed in 2023, from the wobble of the star going round it. That star is a red giant on a wide, oval orbit that takes about three and a half years. Very little gas reaches the black hole: searches for X-rays and radio waves from it found nothing.',
+    stats:{ 'Type':'Dormant stellar-mass black hole', 'Mass':'≈8.9 Suns', 'Distance':'≈3,850 light years (from its Gaia parallax)',
+            'Companion':'Red giant, 3.5-year orbit', 'Constellation':'Centaurus', 'Found':'2022–23, by stellar motion' } },
+  /* Gaia BH3: Gaia Collaboration, Panuzzo et al. 2024, A&A 686, L2 (arXiv:2404.10486): 32.70 ± 0.82 Suns, 590 pc (→ 1,924 ly, computed), P = 11.6 yr, old very metal-poor halo giant, found in pre-release (DR4 validation) astrometry; "more massive than any other Galactic stellar-origin BH known thus far". Position: SIMBAD, J2000 epoch (Gaia DR3 4318465066420528000 = LS II +14 13), checked.
+     Gaia DR4 (Gaia Collaboration, Mazeh et al. 2026, arXiv:2612.04279, Table 1, improved orbit): 31.11 +0.62/−0.60 Suns, P = 4399.6 d = 12.0 yr,
+     parallax 1.715 mas → 1,902 ly (computed, shown). Gaia BH15 (37.4 ± 1.7, same paper) is heavier. */
+  { id:'gaiabh3', name:'Gaia BH3', sub:'stellarbh', dormant:true, ra:19.65520, dec:14.9317, d:1900,
+    mass:32.7, color:'#aab6ff', aliases:['Gaia DR3 4318465066420528000','Gaia DR4 4318465066420528000','LS II +14 13'], sizeMassNote:'published values 31 to 33',
+    desc:'About 31 to 33 Suns (33 in the 2024 discovery paper, 31 from Gaia\'s 2026 orbit), spotted in 2024 in early Gaia data before the full release. It was the heaviest stellar-mass black hole known in the Milky Way until December 2026, when the Gaia team announced Gaia BH15, which at about 37 Suns is probably heavier. Its companion is an old giant star, poor in heavy elements, from the galaxy\'s halo. Black holes this heavy had been seen in gravitational waves from distant galaxies, but never in ours.',
+    stats:{ 'Type':'Dormant stellar-mass black hole', 'Mass':'≈31–33 Suns (32.7 in 2024; 31.1 in the 2026 Gaia DR4 orbit)', 'Distance':'≈1,900 light years (from its Gaia parallax)',
+            'Companion':'Old giant poor in heavy elements, 11.6-year orbit (12.0 in Gaia DR4)', 'Constellation':'Aquila', 'Found':'2024, by stellar motion' } },
+  /* Gaia BH4 to BH26: Gaia Collaboration, Mazeh et al. 2026, 'Gaia Data Release 4: Dormant black holes discovered in binaries'
+     (A&A, arXiv:2612.04279). Period P, eccentricity e and parallax from its Table 1; companion types from the table notes and
+     Sect. 4. Masses (black hole M2 with its uncertainty range, companion M1) from the Gaia archive's own table of these black
+     holes (gaiadr4.bh_two_body_orbit), which carries them unrounded and agrees with Table 1 except in two places: BH4's M2
+     (archive 8.29, which the archive's own orbit reproduces; Table 1 prints 8.89 and the text repeats ≃8.9, but Table 1's
+     error bars +0.71/−0.28 reproduce the archive's bounds 8.01–9.00 only around 8.29), and BH23's lower bound (archive 5.95,
+     Table 1 5.71). Distances are worked out here as 1/parallax from the paper's bias-corrected parallaxes (rounded to 2
+     figures when the parallax error is over 3%), except BH15, for which the paper's text gives 2.76 kpc (1/parallax: 2.71).
+     Positions: Gaia archive, gaiadr4.gaia_source (epoch 2017.5); the source ids are the same in DR3. Constellations: IAU
+     boundaries (astropy). Ground-based checks (paper's Table 2): FEROS spectra (La Silla, Chile) for BH12, BH15, BH16,
+     BH17, BH18 and BH22, one SOPHIE velocity (Haute-Provence, France) for BH26. The paper calls all 26 'solid candidates';
+     ESA (2 Dec 2026) announces them as discoveries. */
+  { id:'gaiabh4', name:'Gaia BH4', sub:'stellarbh', dormant:true, ra:13.30405, dec:-49.6459, d:2460,
+    mass:8.29, color:'#aab6ff', aliases:['Gaia DR4 6081751760764752640','Gaia DR3 6081751760764752640'], sizeMassNote:'the discovery paper gives 8.9',
+    desc:"By far the tightest orbit of Gaia's black holes: a Sun-like star whirls round it every 1.88 days, its speed along our line of sight swinging between about 300 km/s towards us and 300 km/s away, which Gaia caught as a shifting spectrum. Gaia also saw the star's brightness rise and fall by about 1%, twice each orbit, which the Gaia team says fits a star slightly stretched by the black hole's pull (an earlier study of data from NASA's TESS satellite did not pick this out). Pairs like this are the kind that can later become X-ray binaries.",
+    stats:{ 'Type':'Dormant stellar-mass black hole', 'Mass':'≈8.3 Suns (8.0–9.0, Gaia archive; the discovery paper gives 8.9)', 'Distance':'≈2,460 light years (from its Gaia parallax)', 'Companion':'Sun-like star, ≈1.1 Suns', 'Orbit':'1.88 days, circular (the measured eccentricity, 0.03, may not be real)', 'Constellation':'Centaurus', 'Found':"2026, Gaia DR4, from the star's changing speed", 'Status':'Solid candidate in the peer-reviewed discovery paper; ESA counts it as confirmed' } },
+  { id:'gaiabh5', name:'Gaia BH5', sub:'stellarbh', dormant:true, ra:5.55331, dec:57.2057, d:4600,
+    mass:12.84, color:'#aab6ff', aliases:['Gaia DR4 269409795101728128','Gaia DR3 269409795101728128'],
+    desc:"A faint star of about 0.7 Suns, in Camelopardalis, swings round an unseen partner every 3.2 years on a stretched orbit. Gaia could measure the size of its wobble and its parallax only roughly, so this black hole's mass is the least certain of the batch: probably between about 8 and 20 Suns.",
+    stats:{ 'Type':'Dormant stellar-mass black hole', 'Mass':'≈12.8 Suns (8.0–20.4)', 'Distance':'≈4,600 light years (from its Gaia parallax)', 'Companion':'Star of ≈0.7 Suns', 'Orbit':'3.2 years, stretched (eccentricity 0.79)', 'Constellation':'Camelopardalis', 'Found':"2026, Gaia DR4, from the star's wobble", 'Status':'Solid candidate in the peer-reviewed discovery paper; ESA counts it as confirmed' } },
+  { id:'gaiabh6', name:'Gaia BH6', sub:'stellarbh', dormant:true, ra:4.83616, dec:65.9343, d:2610,
+    mass:9.8, color:'#aab6ff', aliases:['Gaia DR4 482419939396318208','Gaia DR3 482419939396318208'],
+    desc:'Its companion appears, from its colour and true brightness, to be a hot subdwarf: the bare core of a star that has lost its outer layers, now burning helium. Such stars last only about 100 million years, so finding two beside black holes (the other is Gaia BH10) suggests these pairs form often. The orbit takes about eight years, longer than the five and a half years of observations in this Gaia release, so its period is the least precise of all.',
+    stats:{ 'Type':'Dormant stellar-mass black hole', 'Mass':'≈9.8 Suns (8.2–11.5)', 'Distance':'≈2,610 light years (from its Gaia parallax)', 'Companion':'Probably a hot subdwarf (sdB), ≈0.45 Suns (assumed)', 'Orbit':'8.1 years, oval (eccentricity 0.49)', 'Constellation':'Camelopardalis', 'Found':"2026, Gaia DR4, from the star's wobble", 'Status':'Solid candidate in the peer-reviewed discovery paper; ESA counts it as confirmed' } },
+  { id:'gaiabh7', name:'Gaia BH7', sub:'stellarbh', dormant:true, ra:6.04189, dec:71.2487, d:6900,
+    mass:14.3, color:'#aab6ff', aliases:['Gaia DR4 1107730481491145216','Gaia DR3 1107730481491145216'],
+    desc:'A star a little heavier than the Sun circles this black hole every five years on a slightly oval orbit. At about 14 Suns, it is one of the heaviest of the batch.',
+    stats:{ 'Type':'Dormant stellar-mass black hole', 'Mass':'≈14.3 Suns (12.7–16.2)', 'Distance':'≈6,900 light years (from its Gaia parallax)', 'Companion':'Star of ≈1.1 Suns', 'Orbit':'5.0 years, slightly oval (eccentricity 0.19)', 'Constellation':'Camelopardalis', 'Found':"2026, Gaia DR4, from the star's wobble", 'Status':'Solid candidate in the peer-reviewed discovery paper; ESA counts it as confirmed' } },
+  { id:'gaiabh8', name:'Gaia BH8', sub:'stellarbh', dormant:true, ra:20.82548, dec:28.3894, d:4970,
+    mass:11.01, color:'#aab6ff', aliases:['Gaia DR4 1857856724589659776','Gaia DR3 1857856724589659776'],
+    desc:'In Vulpecula, the Fox, a star about a third heavier than the Sun goes round this black hole every five years. At about 11 Suns, its mass is one of the more precisely measured in the batch.',
+    stats:{ 'Type':'Dormant stellar-mass black hole', 'Mass':'≈11.0 Suns (10.4–11.6)', 'Distance':'≈4,970 light years (from its Gaia parallax)', 'Companion':'Star of ≈1.3 Suns', 'Orbit':'5.0 years, oval (eccentricity 0.48)', 'Constellation':'Vulpecula', 'Found':"2026, Gaia DR4, from the star's wobble", 'Status':'Solid candidate in the peer-reviewed discovery paper; ESA counts it as confirmed' } },
+  { id:'gaiabh9', name:'Gaia BH9', sub:'stellarbh', dormant:true, ra:21.58537, dec:43.5111, d:8600,
+    mass:10.23, color:'#aab6ff', aliases:['Gaia DR4 1967933059893033472','Gaia DR3 1967933059893033472'],
+    desc:'Among the farthest of the black holes Gaia has found in binaries, about 8,600 light years away in Cygnus; its distance is uncertain by about a tenth. A star of about 0.9 Suns goes round it every 3.7 years on a stretched orbit.',
+    stats:{ 'Type':'Dormant stellar-mass black hole', 'Mass':'≈10.2 Suns (7.9–13.6)', 'Distance':'≈8,600 light years (from its Gaia parallax)', 'Companion':'Star of ≈0.9 Suns', 'Orbit':'3.7 years, stretched (eccentricity 0.64)', 'Constellation':'Cygnus', 'Found':"2026, Gaia DR4, from the star's wobble", 'Status':'Solid candidate in the peer-reviewed discovery paper; ESA counts it as confirmed' } },
+  { id:'gaiabh10', name:'Gaia BH10', sub:'stellarbh', dormant:true, ra:19.84848, dec:35.6969, d:7400,
+    mass:8.88, color:'#aab6ff', aliases:['Gaia DR4 2047645660063606144','Gaia DR3 2047645660063606144'],
+    desc:"One of two black holes in the batch whose companion appears to be a hot subdwarf, the bare, helium-burning core of a star that has lost its outer layers (the other is Gaia BH6). It may also be giving off faint X-rays: a weak X-ray source found with NASA's Swift satellite matches the star's position (Swift places it only to within about 4 arcseconds, but a chance match is unlikely). That is more X-ray light than the subdwarf is likely to make on its own, and with the black hole and the star so far apart, where it comes from is not yet clear.",
+    stats:{ 'Type':'Dormant stellar-mass black hole', 'Mass':'≈8.9 Suns (7.4–10.8)', 'Distance':'≈7,400 light years (from its Gaia parallax)', 'Companion':'Probably a hot subdwarf (sdB), ≈0.45 Suns (assumed)', 'Orbit':'5.0 years, slightly oval (eccentricity 0.15)', 'Constellation':'Cygnus', 'Found':"2026, Gaia DR4, from the star's wobble", 'Status':'Solid candidate in the peer-reviewed discovery paper; ESA counts it as confirmed' } },
+  { id:'gaiabh11', name:'Gaia BH11', sub:'stellarbh', dormant:true, ra:19.90048, dec:43.1164, d:3720,
+    mass:7.87, color:'#aab6ff', aliases:['Gaia DR4 2078568806098099840','Gaia DR3 2078568806098099840'],
+    desc:"A star of about the Sun's mass goes round this black hole every 164 days on a stretched orbit. It is one of only six of Gaia's black holes with an orbit shorter than 500 days.",
+    stats:{ 'Type':'Dormant stellar-mass black hole', 'Mass':'≈7.9 Suns (6.9–8.9)', 'Distance':'≈3,720 light years (from its Gaia parallax)', 'Companion':'Star of ≈0.9 Suns', 'Orbit':'164 days, stretched (eccentricity 0.66)', 'Constellation':'Cygnus', 'Found':"2026, Gaia DR4, from the star's wobble", 'Status':'Solid candidate in the peer-reviewed discovery paper; ESA counts it as confirmed' } },
+  { id:'gaiabh12', name:'Gaia BH12', sub:'stellarbh', dormant:true, ra:6.46674, dec:-28.0512, d:1790,
+    mass:9.4, color:'#aab6ff', aliases:['Gaia DR4 2898663433685425024','Gaia DR3 2898663433685425024'],
+    desc:"In Canis Major, one of six black holes known within 2,000 light years, all found with Gaia (one of them, Gaia BH27, reported only in a preprint as of December 2026). Its companion, a star a little heavier than the Sun, is the brightest of the companion stars among the 23 new finds, at about magnitude 12, within reach of a modest backyard telescope. The star's orbital wobble made its parallax look so uncertain that earlier searches of Gaia data passed it over. A telescope in Chile has since checked its orbit.",
+    stats:{ 'Type':'Dormant stellar-mass black hole', 'Mass':'≈9.4 Suns (9.0–9.8)', 'Distance':'≈1,790 light years (from its Gaia parallax)', 'Companion':'Star of ≈1.1 Suns', 'Orbit':'4.9 years, oval (eccentricity 0.43)', 'Constellation':'Canis Major', 'Found':"2026, Gaia DR4, from the star's wobble and speed", 'Status':'Solid candidate in the peer-reviewed discovery paper; ESA counts it as confirmed' } },
+  { id:'gaiabh13', name:'Gaia BH13', sub:'stellarbh', dormant:true, ra:5.80846, dec:34.6051, d:7000,
+    mass:6.03, color:'#aab6ff', aliases:['Gaia DR4 3454703849879783936','Gaia DR3 3454703849879783936'],
+    desc:'The lightest of the batch on the best estimates: about 6 Suns, probably between 4.9 and 7.6, so one of the others could yet prove lighter. Its companion, about 1.4 Suns, is one of the heavier stars in the sample.',
+    stats:{ 'Type':'Dormant stellar-mass black hole', 'Mass':'≈6.0 Suns (4.9–7.6)', 'Distance':'≈7,000 light years (from its Gaia parallax)', 'Companion':'Star of ≈1.4 Suns', 'Orbit':'3.1 years, slightly oval (eccentricity 0.19)', 'Constellation':'Auriga', 'Found':"2026, Gaia DR4, from the star's wobble", 'Status':'Solid candidate in the peer-reviewed discovery paper; ESA counts it as confirmed' } },
+  { id:'gaiabh14', name:'Gaia BH14', sub:'stellarbh', dormant:true, ra:18.59764, dec:-14.0528, d:5900,
+    mass:9.74, color:'#aab6ff', aliases:['Gaia DR4 4103755493819511168','Gaia DR3 4103755493819511168'],
+    desc:"In Scutum, along the band of the Milky Way. Its companion has about twice the Sun's mass, one of the two heaviest stars among the new finds, and goes round the black hole every 3.4 years.",
+    stats:{ 'Type':'Dormant stellar-mass black hole', 'Mass':'≈9.7 Suns (9.0–10.6)', 'Distance':'≈5,900 light years (from its Gaia parallax)', 'Companion':'Star of ≈2.0 Suns', 'Orbit':'3.4 years, slightly oval (eccentricity 0.21)', 'Constellation':'Scutum', 'Found':"2026, Gaia DR4, from the star's wobble", 'Status':'Solid candidate in the peer-reviewed discovery paper; ESA counts it as confirmed' } },
+  { id:'gaiabh15', name:'Gaia BH15', sub:'stellarbh', dormant:true, ra:18.05475, dec:-17.4751, d:9000,
+    mass:37.4, color:'#aab6ff', aliases:['Gaia DR4 4144158418573343744','Gaia DR3 4144158418573343744'],
+    desc:'Probably the heaviest stellar-mass black hole known in the Milky Way, about 37 Suns, in Sagittarius towards the centre of the galaxy. Its companion is a swollen giant star, poor in heavy elements and late in its red-giant stage, about 49 times wider than the Sun but with less mass; it takes 7.2 years to go round. The pair circles the galaxy backwards, on an orbit that stays in the inner Milky Way and passes close to its centre, so like Gaia BH3 it may once have belonged to a small galaxy that ours swallowed long ago. Measurements with a telescope in Chile have confirmed the orbit.',
+    stats:{ 'Type':'Dormant stellar-mass black hole', 'Mass':'≈37.4 Suns (35.7–39.1)', 'Distance':'≈9,000 light years (from its Gaia parallax)', 'Companion':"Giant star poor in heavy elements, ≈0.8 Suns, ≈49 times the Sun's width", 'Orbit':'7.2 years, oval (eccentricity 0.49)', 'Constellation':'Sagittarius', 'Found':"2026, Gaia DR4, from the star's wobble and speed", 'Status':'Solid candidate in the peer-reviewed discovery paper; ESA counts it as confirmed' } },
+  { id:'gaiabh16', name:'Gaia BH16', sub:'stellarbh', dormant:true, ra:19.87852, dec:-0.2320, d:2640,
+    mass:7.59, color:'#aab6ff', aliases:['Gaia DR4 4235627310590648832','Gaia DR3 4235627310590648832'],
+    desc:"On the best estimates, the most stretched orbit of any of Gaia's black holes (eccentricity 0.90, with Gaia BH23 close behind at 0.85): at its farthest the star is about 19 times as far from the black hole as at its closest (worked out here from the eccentricity; between about 16 and 24 times within its uncertainty), over a 2.5-year orbit. Measurements with a telescope in Chile appear to confirm the extreme shape.",
+    stats:{ 'Type':'Dormant stellar-mass black hole', 'Mass':'≈7.6 Suns (6.7–8.6)', 'Distance':'≈2,640 light years (from its Gaia parallax)', 'Companion':'Star of ≈0.9 Suns', 'Orbit':'2.5 years, very stretched (eccentricity 0.90)', 'Constellation':'Aquila', 'Found':"2026, Gaia DR4, from the star's wobble", 'Status':'Solid candidate in the peer-reviewed discovery paper; ESA counts it as confirmed' } },
+  { id:'gaiabh17', name:'Gaia BH17', sub:'stellarbh', dormant:true, ra:19.03036, dec:6.6767, d:2550,
+    mass:7.82, color:'#aab6ff', aliases:['Gaia DR4 4306674419080509312','Gaia DR3 4306674419080509312'],
+    desc:'A star of about 2.2 Suns circles this black hole every 21.6 days on an orbit that is round within the measurement errors. At this period, tides are expected to be too weak to have rounded the orbit after the black hole formed, so its roundness suggests the black hole was born with little loss of mass and only a small kick, either of which would have stretched the orbit. Measurements with a telescope in Chile have confirmed the orbit.',
+    stats:{ 'Type':'Dormant stellar-mass black hole', 'Mass':'≈7.8 Suns (6.5–9.3)', 'Distance':'≈2,550 light years (from its Gaia parallax)', 'Companion':'Star of ≈2.2 Suns', 'Orbit':'21.6 days, almost circular (eccentricity consistent with zero)', 'Constellation':'Aquila', 'Found':"2026, Gaia DR4, from the star's wobble", 'Status':'Solid candidate in the peer-reviewed discovery paper; ESA counts it as confirmed' } },
+  { id:'gaiabh18', name:'Gaia BH18', sub:'stellarbh', dormant:true, ra:0.35954, dec:-80.9073, d:3620,
+    mass:17.23, color:'#aab6ff', aliases:['Gaia DR4 4631221011454900864','Gaia DR3 4631221011454900864'],
+    desc:"At about 17 Suns, one of the heaviest black holes Gaia has found in binaries; only BH15 and BH3 are clearly heavier. It lies in Hydrus, not far from the south celestial pole, and a star of about the Sun's mass goes round it every 5.2 years on an almost circular orbit.",
+    stats:{ 'Type':'Dormant stellar-mass black hole', 'Mass':'≈17.2 Suns (16.5–17.9)', 'Distance':'≈3,620 light years (from its Gaia parallax)', 'Companion':'Star of ≈1.0 Suns', 'Orbit':'5.2 years, almost circular (eccentricity 0.06)', 'Constellation':'Hydrus', 'Found':"2026, Gaia DR4, from the star's wobble", 'Status':'Solid candidate in the peer-reviewed discovery paper; ESA counts it as confirmed' } },
+  { id:'gaiabh19', name:'Gaia BH19', sub:'stellarbh', dormant:true, ra:5.16136, dec:-73.4940, d:4000,
+    mass:7.05, color:'#aab6ff', aliases:['Gaia DR4 4649839827835173120','Gaia DR3 4649839827835173120'],
+    desc:'In Mensa, near the Large Magellanic Cloud on the sky but inside our own galaxy, about 4,000 light years away. A star a little lighter than the Sun follows an almost circular orbit around it every 622 days (1.7 years).',
+    stats:{ 'Type':'Dormant stellar-mass black hole', 'Mass':'≈7.0 Suns (6.4–7.8)', 'Distance':'≈4,000 light years (from its Gaia parallax)', 'Companion':'Star of ≈0.9 Suns', 'Orbit':'1.7 years, almost circular (eccentricity 0.04)', 'Constellation':'Mensa', 'Found':"2026, Gaia DR4, from the star's wobble", 'Status':'Solid candidate in the peer-reviewed discovery paper; ESA counts it as confirmed' } },
+  { id:'gaiabh20', name:'Gaia BH20', sub:'stellarbh', dormant:true, ra:5.90693, dec:-48.5324, d:3900,
+    mass:7.82, color:'#aab6ff', aliases:['Gaia DR4 4794771545020267136','Gaia DR3 4794771545020267136'],
+    desc:"In Pictor, the Painter's Easel. Its companion is a small star of about 0.7 Suns that goes round it every 586 days (1.6 years) on an oval orbit.",
+    stats:{ 'Type':'Dormant stellar-mass black hole', 'Mass':'≈7.8 Suns (7.1–8.6)', 'Distance':'≈3,900 light years (from its Gaia parallax)', 'Companion':'Star of ≈0.7 Suns', 'Orbit':'1.6 years, oval (eccentricity 0.43)', 'Constellation':'Pictor', 'Found':"2026, Gaia DR4, from the star's wobble", 'Status':'Solid candidate in the peer-reviewed discovery paper; ESA counts it as confirmed' } },
+  { id:'gaiabh21', name:'Gaia BH21', sub:'stellarbh', dormant:true, ra:2.14321, dec:-37.3758, d:650,
+    mass:10.24, color:'#aab6ff', aliases:['Gaia DR4 4967649197068254080','Gaia DR3 4967649197068254080'],
+    desc:"One of the two nearest black holes known, about 650 light years away in Fornax, and, according to ESA, the first unambiguous case of a black hole with a white dwarf for a companion. When Gaia's data came out on 2 December 2026 it was the nearest known; the next day a preprint, not peer-reviewed as of December 2026, reported a closer one, Gaia BH27, also circled by a white dwarf. The white dwarf here, the leftover core of a star, has only 0.37 Suns of mass, a sign that matter once flowed between the two. It circles the black hole every 173 days on a nearly round orbit, and even this close it is far too faint to see without a large telescope: magnitude 18.",
+    stats:{ 'Type':'Dormant stellar-mass black hole', 'Mass':'≈10.2 Suns (9.5–11.0)', 'Distance':'≈650 light years (from its Gaia parallax)', 'Companion':'White dwarf, ≈0.37 Suns', 'Orbit':'173 days, almost circular (eccentricity 0.03)', 'Constellation':'Fornax', 'Found':"2026, Gaia DR4, from the star's wobble", 'Status':'Solid candidate in the peer-reviewed discovery paper; ESA counts it as confirmed' } },
+  { id:'gaiabh22', name:'Gaia BH22', sub:'stellarbh', dormant:true, ra:8.20679, dec:-56.8800, d:3120,
+    mass:12.14, color:'#aab6ff', aliases:['Gaia DR4 5318768172295153664','Gaia DR3 5318768172295153664'],
+    desc:"A star of about the Sun's mass races round this black hole every 104 days on a stretched orbit, the second-shortest of the black-hole orbits Gaia found from the star's wobble alone (after Gaia BH17's 21.6 days). Measurements with a telescope in Chile have confirmed it.",
+    stats:{ 'Type':'Dormant stellar-mass black hole', 'Mass':'≈12.1 Suns (10.4–14.1)', 'Distance':'≈3,120 light years (from its Gaia parallax)', 'Companion':'Star of ≈0.9 Suns', 'Orbit':'104 days, stretched (eccentricity 0.71)', 'Constellation':'Carina', 'Found':"2026, Gaia DR4, from the star's wobble", 'Status':'Solid candidate in the peer-reviewed discovery paper; ESA counts it as confirmed' } },
+  { id:'gaiabh23', name:'Gaia BH23', sub:'stellarbh', dormant:true, ra:11.86012, dec:-49.3667, d:4500,
+    mass:7.49, color:'#aab6ff', aliases:['Gaia DR4 5370984769776187008','Gaia DR3 5370984769776187008'],
+    desc:'A very stretched orbit, eccentricity 0.85: a star a little lighter than the Sun swings in close to this black hole and back out again about every six years.',
+    stats:{ 'Type':'Dormant stellar-mass black hole', 'Mass':'≈7.5 Suns (6.0–9.6)', 'Distance':'≈4,500 light years (from its Gaia parallax)', 'Companion':'Star of ≈0.8 Suns', 'Orbit':'5.9 years, very stretched (eccentricity 0.85)', 'Constellation':'Centaurus', 'Found':"2026, Gaia DR4, from the star's wobble", 'Status':'Solid candidate in the peer-reviewed discovery paper; ESA counts it as confirmed' } },
+  { id:'gaiabh24', name:'Gaia BH24', sub:'stellarbh', dormant:true, ra:7.62294, dec:-28.9184, d:4900,
+    mass:9.16, color:'#aab6ff', aliases:['Gaia DR4 5599968713481553664','Gaia DR3 5599968713481553664'],
+    desc:'In Puppis. A star a bit lighter than the Sun takes almost six years to complete its long, stretched orbit around this black hole.',
+    stats:{ 'Type':'Dormant stellar-mass black hole', 'Mass':'≈9.2 Suns (8.0–10.5)', 'Distance':'≈4,900 light years (from its Gaia parallax)', 'Companion':'Star of ≈0.9 Suns', 'Orbit':'5.8 years, stretched (eccentricity 0.76)', 'Constellation':'Puppis', 'Found':"2026, Gaia DR4, from the star's wobble", 'Status':'Solid candidate in the peer-reviewed discovery paper; ESA counts it as confirmed' } },
+  { id:'gaiabh25', name:'Gaia BH25', sub:'stellarbh', dormant:true, ra:12.61547, dec:-71.6930, d:4730,
+    mass:7.37, color:'#aab6ff', aliases:['Gaia DR4 5842914917272391424','Gaia DR3 5842914917272391424'],
+    desc:'In Musca, the Fly, south of the Southern Cross. A star of about 0.9 Suns orbits it every 3.8 years.',
+    stats:{ 'Type':'Dormant stellar-mass black hole', 'Mass':'≈7.4 Suns (6.8–8.0)', 'Distance':'≈4,730 light years (from its Gaia parallax)', 'Companion':'Star of ≈0.9 Suns', 'Orbit':'3.8 years, oval (eccentricity 0.32)', 'Constellation':'Musca', 'Found':"2026, Gaia DR4, from the star's wobble", 'Status':'Solid candidate in the peer-reviewed discovery paper; ESA counts it as confirmed' } },
+  { id:'gaiabh26', name:'Gaia BH26', sub:'stellarbh', dormant:true, ra:20.44160, dec:-8.8344, d:963,
+    mass:8.13, color:'#aab6ff', aliases:['Gaia DR4 6905816175086865792','Gaia DR3 6905816175086865792'],
+    desc:"The nearest known black hole with an ordinary star for a companion, under 1,000 light years away in Capricornus; only Gaia BH21 and Gaia BH27 (reported in a preprint), both circled by white dwarfs, are closer. Being so close, its companion, a star of about 0.8 Suns, shows the biggest wobble of the 23 new finds as it goes round every 5.4 years. One measurement of the star's speed, with a telescope in France, appears to agree with Gaia's orbit.",
+    stats:{ 'Type':'Dormant stellar-mass black hole', 'Mass':'≈8.1 Suns (7.3–9.0)', 'Distance':'≈963 light years (from its Gaia parallax)', 'Companion':'Star of ≈0.8 Suns', 'Orbit':'5.4 years, oval (eccentricity 0.34)', 'Constellation':'Capricornus', 'Found':"2026, Gaia DR4, from the star's wobble and speed", 'Status':'Solid candidate in the peer-reviewed discovery paper; ESA counts it as confirmed' } },
+  /* Gaia BH27: El-Badry 2026, 'A magnetic white dwarf merger product orbiting the nearest known black hole', arXiv:2612.05617,
+     posted 3 Dec 2026, submitted to the Open Journal of Astrophysics (a preprint, not yet peer-reviewed). Table 2:
+     Gaia DR4 4557629495620225792, ra 264.28527987, dec 24.33983412 (J2017.5), parallax 7.73 ± 0.07 mas, 129.4 ± 1.3 pc
+     (→ 422 ly), M2 = 8.88 ± 0.26 Suns (abstract: 8.9 ± 0.3), DQH white dwarf of 1.10 ± 0.05 Suns, 16,260 K, rotation
+     1301.576 s, P = 5945 ± 28 d = 16.28 yr, e = 0.130, a = 13.83 AU. Found in Gaia DR4 epoch astrometry; the orbit comes
+     from Gaia plus ground-based astrometry from 2000 to 2026, and the light-travel delay of the white dwarf's spin signal (ZTF)
+     checks it independently. The author notes a puzzle: the white dwarf looks like a merger product (so once a triple), while
+     the orbit fits stable mass transfer from the white dwarf's progenitor onto the black hole. */
+  { id:'gaiabh27', name:'Gaia BH27', sub:'stellarbh', dormant:true, ra:17.61902, dec:24.3398, d:422,
+    mass:8.88, color:'#aab6ff', aliases:['Gaia DR4 4557629495620225792','Gaia DR3 4557629495620225792'], sizeMassNote:'from a preprint',
+    desc:"The nearest black hole known, about 420 light years away in Hercules, reported in a preprint (not peer-reviewed as of December 2026) posted on 3 December 2026, the day after Gaia's big data release. A white dwarf goes round it every 16.3 years, and it is an unusual one: heavy for its kind at about 1.1 Suns, magnetic, spinning once every 21.7 minutes, with carbon in its atmosphere. Those are signs that it formed when two white dwarfs merged, which would mean the system was once three stars, though its orbit, only slightly oval, fits a simpler history, so how it formed is still a puzzle. Its orbit is too long for Gaia's data alone; it was pinned down by adding ground-based measurements of its position going back 26 years, to 2000, and checked independently by timing the 21.7-minute flicker, which arrives early or late as the white dwarf swings nearer to us or farther away.",
+    stats:{ 'Type':'Dormant stellar-mass black hole', 'Mass':'≈8.9 Suns (8.6–9.1)', 'Distance':'≈422 light years (from its parallax)', 'Companion':'Magnetic white dwarf, ≈1.1 Suns, spinning every 21.7 minutes', 'Orbit':'16.3 years, slightly oval (eccentricity 0.13)', 'Constellation':'Hercules', 'Found':"2026, in Gaia DR4 data, from the white dwarf's wobble", 'Status':'Preprint, not peer-reviewed as of December 2026' } },
   /* MAXI J1820+070: mass 8.48 +0.79/−0.72 Suns (Torres et al. 2020, ApJL 893, L37, arXiv:2003.02360) ASSUMES the orbit is tilted like the radio jet (63°); with the orbital inclination limits alone the same paper gives 5.73–8.34 (95%). Atri et al. 2020 (MNRAS 493, 81): 9.2 ± 1.3. Poutanen et al. 2022 (Science, arXiv:2109.07511) find the jet misaligned with the orbit by > 40°, so the jet-based value is not secure. Distance: radio parallax 2.96 ± 0.33 kpc (Atri et al. 2020) → 9,650 ly (computed). Orbit 0.68549 d = 16.45 h and K3–5 donor: Torres et al. 2019, ApJL 882, L21 (arXiv:1907.00938). Position: SIMBAD, checked. */
   { id:'maxij1820', name:'MAXI J1820+070', sub:'stellarbh', ra:18.33943, dec:7.1854, d:9650,
     mass:8.48, color:'#ffb45e', aliases:['ASASSN-18ey'],
