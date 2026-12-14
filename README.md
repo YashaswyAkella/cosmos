@@ -1,6 +1,6 @@
 # Cosmos
 
-A hand-built 3D interstellar map of the cosmos that runs in the browser with no libraries, no build step and no server. Open `index.html` and it just runs.
+A 3D interstellar map of the cosmos that runs in the browser with no libraries, no build step and no server. Open `index.html` and enjoy the world of space-time.
 
 **Live:** https://YashaswyAkella.github.io/cosmos/
 
